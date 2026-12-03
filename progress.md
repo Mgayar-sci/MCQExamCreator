@@ -107,6 +107,37 @@ Date: 2026-12-03
 - A persistent project progress record now exists and is ready to be updated at each iteration.
 - Current extracted services remain green with fixture-backed coverage baseline.
 
+## Iteration 5 - Step 3 Continuation (Route Wiring)
+Date: 2026-12-03
+
+### Completed
+- Implemented real Import/Edit workflow in [src/routes/import-edit/ImportEditPage.tsx](src/routes/import-edit/ImportEditPage.tsx):
+  - source mode selection
+  - section/base/keep options
+  - parse and stage actions through [src/hooks/useImportStage.ts](src/hooks/useImportStage.ts)
+  - staged preview table with warnings
+  - add/replace commit actions
+  - dataset table with inline question edit, answer-letter edit, and row delete
+- Wired Export page to extracted services in [src/routes/export/ExportPage.tsx](src/routes/export/ExportPage.tsx):
+  - CSV generation via toCsv
+  - JSON generation via toJson
+  - clipboard copy actions
+- Extended shared dataset mutation API in [src/hooks/useExamData.ts](src/hooks/useExamData.ts):
+  - appendRows
+  - clearRows
+  - updateRow (with derived-answer recomputation)
+  - removeRow
+- Added route workflow styles in [src/index.css](src/index.css) for form/table/action layout.
+
+### Verification
+- Lint passes: npm run lint
+- Tests pass: npm run test
+- Build passes: npm run build
+
+### Outcome
+- Step 3 is now connected to real route-level workflows for import/edit and export.
+- Core business logic is no longer isolated from UI shell in these two key routes.
+
 ## Update Rule
 - This file will be updated on each migration iteration with:
   - What changed
