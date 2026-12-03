@@ -5,6 +5,7 @@ import importMissingQuestionCsv from '@/tests/fixtures/import-missing-question.c
 import importSample from '@/tests/fixtures/import-sample.json?raw'
 import notebookMissingAnswer from '@/tests/fixtures/notebook-missing-answer.txt?raw'
 import notebookSample from '@/tests/fixtures/notebook-sample.txt?raw'
+import plainArabicAnswer from '@/tests/fixtures/plain-arabic-answer.txt?raw'
 import plainMissingAnswer from '@/tests/fixtures/plain-missing-answer.txt?raw'
 import plainSample from '@/tests/fixtures/plain-sample.txt?raw'
 import {
@@ -101,5 +102,14 @@ describe('parsers parity baseline', () => {
     expect(result.out).toHaveLength(1)
     expect(result.out[0].answer_letter).toBe('')
     expect(result.warns.some((warn) => warn.includes('no answer found'))).toBe(true)
+  })
+
+  it('parses arabic answer markers and arabic letter mapping', () => {
+    const result = parsePlainTextInput(plainArabicAnswer, options)
+
+    expect(result.warns).toEqual([])
+    expect(result.out).toHaveLength(1)
+    expect(result.out[0].answer_letter).toBe('B')
+    expect(result.out[0].answer_text).toBe('باريس')
   })
 })

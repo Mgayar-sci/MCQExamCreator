@@ -174,6 +174,31 @@ Date: 2026-12-03
 - Step 4 parity work progressed with deterministic warning-focused parser fixtures and tests.
 - Parser suite now covers both success-path and warning-path behavior.
 
+## Iteration 7 - Step 4 Coverage Expansion
+Date: 2026-12-03
+
+### Completed
+- Added multilingual parser fixture:
+  - [src/tests/fixtures/plain-arabic-answer.txt](src/tests/fixtures/plain-arabic-answer.txt)
+- Expanded parser regression suite in [src/services/parsers/parsers.spec.ts](src/services/parsers/parsers.spec.ts):
+  - Arabic answer-marker mapping scenario
+  - Existing warning-path fixtures retained and validated
+- Added component workflow tests:
+  - [src/routes/import-edit/ImportEditPage.test.tsx](src/routes/import-edit/ImportEditPage.test.tsx)
+    - Parse plain text -> stage -> append into dataset flow
+  - [src/routes/exam-builder/ExamBuilderPage.test.tsx](src/routes/exam-builder/ExamBuilderPage.test.tsx)
+    - Generate version -> key CSV render flow
+- Updated TypeScript test compatibility in [tsconfig.app.json](tsconfig.app.json) by including vitest globals.
+
+### Verification
+- Lint passes: npm run lint
+- Tests pass: npm run test (17 tests)
+- Build passes: npm run build
+
+### Outcome
+- Step 4 now includes parser regression growth plus first route-level workflow tests.
+- Build and test pipelines are aligned for colocated test files under src.
+
 ## Update Rule
 - This file will be updated on each migration iteration with:
   - What changed
