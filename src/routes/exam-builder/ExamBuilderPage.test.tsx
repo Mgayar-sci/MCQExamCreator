@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { ExamDataProvider } from '@/context/ExamDataContext'
 import { CURRENT_STORAGE_KEY } from '@/constants/exam'
@@ -41,5 +41,23 @@ describe('ExamBuilderPage workflow', () => {
 
     expect(await screen.findByText('Exam versions generated.')).toBeInTheDocument()
     expect(screen.getByDisplayValue(/version,number,answer_letter,printIndex,section/)).toBeInTheDocument()
+  })
+
+  it('supports multi-version generation and writes version 2 rows to key csv', async () => {
+    const user = userEvent.setup()
+
+    render(
+      <ExamDataProvider>
+        <ExamBuilderPage />
+      </ExamDataProvider>,
+    )
+
+    fireEvent.change(screen.getByLabelText('Versions'), { target: { value: '2' } })
+    await user.click(screen.getByLabelText('Shuffle questions'))
+    await user.click(screen.getByLabelText('Shuffle choices'))
+    await user.click(screen.getByRole('button', { name: /Generate exams/ }))
+
+    const keyCsv = screen.getByDisplayValue(/version,number,answer_letter,printIndex,section/) as HTMLTextAreaElement
+    expect(keyCsv.value).toContain('2,1,')
   })
 })

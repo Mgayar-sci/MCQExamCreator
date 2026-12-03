@@ -199,6 +199,29 @@ Date: 2026-12-03
 - Step 4 now includes parser regression growth plus first route-level workflow tests.
 - Build and test pipelines are aligned for colocated test files under src.
 
+## Iteration 8 - Step 4 Workflow Test Expansion
+Date: 2026-12-03
+
+### Completed
+- Added Practice route workflow test in [src/routes/practice/PracticePage.test.tsx](src/routes/practice/PracticePage.test.tsx):
+  - start session
+  - submit incorrect answer
+  - finish flow
+  - retry missed enabled verification
+- Expanded Exam Builder workflow test in [src/routes/exam-builder/ExamBuilderPage.test.tsx](src/routes/exam-builder/ExamBuilderPage.test.tsx):
+  - deterministic version-count input update
+  - multi-version key CSV assertion (`2,1,` row present)
+- Stabilized test assertions for textarea CSV output to avoid matcher mismatch.
+
+### Verification
+- Lint passes: npm run lint
+- Tests pass: npm run test (19 tests)
+- Build passes: npm run build
+
+### Outcome
+- Step 4 now covers workflow tests across Import/Edit, Exam Builder, and Practice routes.
+- Regression confidence increased for user-critical route interactions.
+
 ## Update Rule
 - This file will be updated on each migration iteration with:
   - What changed
