@@ -1,0 +1,114 @@
+# Progress Log
+
+This file tracks migration progress from the legacy single-file HTML app to the Vite React TypeScript architecture.
+
+## Iteration 1 - Workspace Instructions And Migration Planning
+Date: 2026-12-03
+
+### Completed
+- Bootstrapped workspace guidance in [.github/copilot-instructions.md](.github/copilot-instructions.md).
+- Added scoped instruction files:
+  - [.github/instructions/parser-parity.instructions.md](.github/instructions/parser-parity.instructions.md)
+  - [.github/instructions/print-contract.instructions.md](.github/instructions/print-contract.instructions.md)
+  - [.github/instructions/test-gates.instructions.md](.github/instructions/test-gates.instructions.md)
+  - [.github/instructions/routing-boundaries.instructions.md](.github/instructions/routing-boundaries.instructions.md)
+- Captured migration plan in [prompt.md](prompt.md).
+
+### Outcome
+- Project now has enforced migration guardrails for parser parity, print contract, route boundaries, and test quality gates.
+
+## Iteration 2 - Step 1 And Step 2 Foundations
+Date: 2026-12-03
+
+### Completed
+- Scaffolded Vite + React + TypeScript project in-place with scripts and dependencies in [package.json](package.json).
+- Added routing and app shell:
+  - [src/App.tsx](src/App.tsx)
+  - [src/components/layout/AppLayout.tsx](src/components/layout/AppLayout.tsx)
+  - [src/routes/import-edit/ImportEditPage.tsx](src/routes/import-edit/ImportEditPage.tsx)
+  - [src/routes/practice/PracticePage.tsx](src/routes/practice/PracticePage.tsx)
+  - [src/routes/exam-builder/ExamBuilderPage.tsx](src/routes/exam-builder/ExamBuilderPage.tsx)
+  - [src/routes/export/ExportPage.tsx](src/routes/export/ExportPage.tsx)
+- Added shared app state scaffolding:
+  - [src/context/ExamDataContext.tsx](src/context/ExamDataContext.tsx)
+  - [src/context/exam-data-context.ts](src/context/exam-data-context.ts)
+  - [src/hooks/useExamData.ts](src/hooks/useExamData.ts)
+  - [src/hooks/useExamDataContext.ts](src/hooks/useExamDataContext.ts)
+- Added project structure foundations:
+  - [src/types/exam.ts](src/types/exam.ts)
+  - [src/constants/exam.ts](src/constants/exam.ts)
+  - [src/styles/variables.css](src/styles/variables.css)
+  - [src/styles/print.css](src/styles/print.css)
+- Added testing scaffold:
+  - [vitest.config.ts](vitest.config.ts)
+  - [src/tests/setup.ts](src/tests/setup.ts)
+- Added alias/config support:
+  - [vite.config.ts](vite.config.ts)
+  - [tsconfig.app.json](tsconfig.app.json)
+
+### Outcome
+- Step 1 and Step 2 from [prompt.md](prompt.md) are in place and validated.
+
+## Iteration 3 - Step 3 Domain Logic Extraction
+Date: 2026-12-03
+
+### Completed
+- Migrated parser logic from legacy app into [src/services/parsers/index.ts](src/services/parsers/index.ts):
+  - Excel-style parser
+  - Plain text parser
+  - Notebook parser
+  - JSON/CSV import parser
+  - Source dispatcher
+- Migrated transform logic into [src/services/transform/index.ts](src/services/transform/index.ts):
+  - answer derivation
+  - remap
+  - shuffle
+  - answer-letter balancing
+- Migrated validation logic into [src/services/validate/index.ts](src/services/validate/index.ts).
+- Migrated export logic into [src/services/export/index.ts](src/services/export/index.ts).
+- Upgraded staging hook in [src/hooks/useImportStage.ts](src/hooks/useImportStage.ts).
+- Added fixture-backed parser tests:
+  - [src/tests/fixtures/excel-sample.tsv](src/tests/fixtures/excel-sample.tsv)
+  - [src/tests/fixtures/plain-sample.txt](src/tests/fixtures/plain-sample.txt)
+  - [src/tests/fixtures/notebook-sample.txt](src/tests/fixtures/notebook-sample.txt)
+  - [src/tests/fixtures/import-sample.json](src/tests/fixtures/import-sample.json)
+  - [src/services/parsers/parsers.spec.ts](src/services/parsers/parsers.spec.ts)
+- Added validation/export tests:
+  - [src/services/validate/validate.spec.ts](src/services/validate/validate.spec.ts)
+  - [src/services/export/export.spec.ts](src/services/export/export.spec.ts)
+
+### Verification
+- Lint passes: npm run lint
+- Tests pass: npm run test
+- Build passes: npm run build
+
+### Outcome
+- Step 3 has working extracted services with initial fixture-backed coverage and passing checks.
+
+## Next
+- Wire Import/Edit page to the extracted parser and staging hook.
+- Connect shared data mutations and table-edit workflow.
+- Continue parity tests with larger fixtures and warning assertions.
+
+## Iteration 4 - Progress Log + Review Checkpoint
+Date: 2026-12-03
+
+### Completed
+- Added [progress.md](progress.md) to track migration status and verification history.
+- Logged all prior completed work across planning, scaffolding, extraction, and tests.
+- Performed review checkpoint after Step 3 extraction with lint/test/build confirmations.
+
+### Verification
+- Lint passes: npm run lint
+- Tests pass: npm run test
+- Build passes: npm run build
+
+### Outcome
+- A persistent project progress record now exists and is ready to be updated at each iteration.
+- Current extracted services remain green with fixture-backed coverage baseline.
+
+## Update Rule
+- This file will be updated on each migration iteration with:
+  - What changed
+  - Verification status
+  - Next target
