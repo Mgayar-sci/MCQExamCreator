@@ -1,0 +1,788 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Exam → CSV / JSON Converter</title>
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);--bg:#f7f6f3;--card:#fff;--tx:#1c1c1a;--mut:#6b6a66;--bd:#dcdad3;--ac:#2d5be3;--acx:#fff;--ok:#1d7a46;--warn:#a55a00;--bad:#c62828}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#171716;--card:#222220;--tx:#ececE8;--mut:#9b9a94;--bd:#3a3935;--ac:#7c9cff;--acx:#10131c;--ok:#5fcf8f;--warn:#e8a64d;--bad:#ff7b7b}}
+:root[data-theme="dark"]{--bg:#171716;--card:#222220;--tx:#ececE8;--mut:#9b9a94;--bd:#3a3935;--ac:#7c9cff;--acx:#10131c;--ok:#5fcf8f;--warn:#e8a64d;--bad:#ff7b7b}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*,*:before,*:after{box-sizing:inherit}
+body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.wrap{max-width:1200px;margin:0 auto;padding:20px 16px 48px}
+h1{font-size:22px;margin:0 0 4px}h2{font-size:15px;margin:0 0 8px}
+.sub{color:var(--mut);margin:0 0 18px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:14px;margin-bottom:16px}
+textarea,input,select{width:100%;font:inherit;color:var(--tx);background:var(--bg);border:1px solid var(--bd);border-radius:8px;padding:8px 10px}
+input[type=checkbox]{width:auto;margin-right:6px}
+textarea{min-height:170px;resize:vertical;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px;white-space:pre}
+.row{display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end}
+.row>label{flex:1 1 180px;font-size:13px;color:var(--mut)}
+.row>label input,.row>label select{margin-top:4px}
+.chk{font-size:13px;color:var(--mut);display:flex;align-items:center}
+button{font:inherit;cursor:pointer;border-radius:8px;border:1px solid var(--bd);background:var(--card);color:var(--tx);padding:7px 12px}
+button.p{background:var(--ac);color:var(--acx);border-color:var(--ac);font-weight:600}
+button.sm{padding:2px 7px;font-size:12px}
+button:disabled{opacity:.45;cursor:not-allowed}
+.scroll{overflow:auto;max-height:440px;border:1px solid var(--bd);border-radius:8px}
+table{border-collapse:collapse;width:100%;font-size:13px}
+th,td{border-bottom:1px solid var(--bd);padding:4px 6px;text-align:left;vertical-align:top}
+th{position:sticky;top:0;background:var(--card);white-space:nowrap;z-index:1}
+td.a{color:var(--ok);font-weight:600}.ro{color:var(--mut)}
+.cell{padding:3px 5px;border-radius:4px;font-size:12.5px;min-width:60px}
+.msg{font-size:13px;margin:8px 0 0}.ok{color:var(--ok)}.warn{color:var(--warn)}.bad{color:var(--bad)}.mut{color:var(--mut)}
+.bar{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;align-items:center}
+.chip{border:1px solid var(--bd);border-radius:99px;padding:2px 10px;font-size:12.5px}
+.opt{display:block;width:100%;text-align:left;margin-top:8px}
+.opt.right{border-color:var(--ok);color:var(--ok)}.opt.wrong{border-color:var(--bad);color:var(--bad)}
+ul.iss{margin:6px 0 0;padding-left:18px;font-size:13px;max-height:180px;overflow:auto}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.3.1/umd/react.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.3.1/umd/react-dom.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.24.7/babel.min.js"></script>
+<script type="text/babel">
+const { useState, useMemo, useEffect, useRef } = React;
+const L = ["A","B","C","D","E","F"];
+const HEAD = ["printIndex","question","choice_A","choice_B","choice_C","choice_D"];
+const TAIL = ["answer_letter","answer_index","answer_text","section"];
+const ALLC = [...HEAD,"choice_E","choice_F",...TAIL];
+const LS = "examconv:v2";
+const SAMPLE = ["1\t\"Which key selects all text in a document?\n\"\t\t\t\t\t\t\t\tD","\ta.\tCtrl+M\tb.\tCtrl+F\tc.\tCtrl+B\td.\tCtrl+A\t\t",
+ "2\tWhat is the default page orientation?\t\t\t\t\t\t\t\tA","\ta.\tPortrait\tb.\tLandscape\tc.\tLong sides\td.\tNone of these\t\t",
+ "3\tWhich tab is used to change font size?\t\t\t\t\t\t\t\tB","\ta.\tInsert\tb.\tHome\tc.\tReview\td.\tNone of these\t\t"].join("\n");
+
+const colsFor = rows => [...HEAD,
+  ...(rows.some(o=>String(o.choice_E||"").trim()||String(o.choice_F||"").trim())?["choice_E"]:[]),
+  ...(rows.some(o=>String(o.choice_F||"").trim())?["choice_F"]:[]), ...TAIL];
+
+// Quote-aware delimited parser (Excel wraps multi-line cells in "...")
+function parseTSV(t,D="\t"){
+  const rows=[];let row=[],f="",q=false,started=false;
+  for(let i=0;i<t.length;i++){
+    const c=t[i];
+    if(q){ if(c==='"'){ if(t[i+1]==='"'){f+='"';i++;} else q=false; } else f+=c; }
+    else if(c==='"' && !started && f===""){ q=true;started=true; }
+    else if(c===D){row.push(f);f="";started=false;}
+    else if(c==="\n"||c==="\r"){
+      if(c==="\r"&&t[i+1]==="\n")i++;
+      row.push(f);rows.push(row);row=[];f="";started=false;
+    } else { f+=c;started=true; }
+  }
+  if(f!==""||row.length){row.push(f);rows.push(row);}
+  return rows;
+}
+const mkClean = keep => s => { s=(s||"").replace(/\r/g,"");
+  return keep ? s.split("\n").map(x=>x.replace(/[ \t]+/g," ").trim()).filter(Boolean).join("\n") : s.replace(/\s+/g," ").trim(); };
+const nz = s => String(s||"").toLowerCase().replace(/\s+/g," ").trim();
+const MARK = /^\(?([a-f])[.)]$/i, INLINE = /^\(?([a-f])[.)]\s+([\s\S]+)$/i, QNUM = /^(?:q\.?\s*)?(\d+)[.):]?$/i;
+
+// Recompute answer_letter/index/text from the letter + choices
+function derive(o,base){
+  const letter=String(o.answer_letter||"").trim().toUpperCase(), i=L.indexOf(letter);
+  return {...o,answer_letter:i>=0?letter:"",answer_index:i>=0?i+base:"",answer_text:i>=0?String(o["choice_"+letter]||""):""};
+}
+function mkRow(p){const o={printIndex:p.printIndex,question:p.question||"",section:p.section||"",answer_letter:p.letter||"",answer_index:"",answer_text:""};
+  L.forEach(l=>o["choice_"+l]=(p.ch&&p.ch[l])||"");return o;}
+
+function convert(text,section,base,keep){
+  const cl=mkClean(keep), c1=mkClean(false), rows=parseTSV(text), items=[], warns=[];
+  let cur=null;
+  for(const cells of rows){
+    const m0=c1(cells[0]).match(QNUM), isQ=!!m0;
+    if(isQ){ cur={idx:Number(m0[1]),question:cl(cells[1]),ch:{},tail:cells.slice(2).map(c1)}; items.push(cur); }
+    if(!cur) continue;
+    for(let j=isQ?2:0;j<cells.length;j++){
+      const v=c1(cells[j]), m=v.match(MARK), mi=!m&&v.match(INLINE);
+      if(mi){ cur.ch[mi[1].toUpperCase()]=cl(cells[j]).replace(/^\(?[a-fA-F][.)]\s*/,""); continue; }
+      if(m){
+        let k=j+1; while(k<cells.length && c1(cells[k])==="") k++;
+        if(k<cells.length && !MARK.test(c1(cells[k]))) cur.ch[m[1].toUpperCase()]=cl(cells[k]);
+      }
+    }
+  }
+  const out=items.map((it,n)=>{
+    let letter="";
+    for(const v of [...it.tail].reverse()){
+      if(!v) continue;
+      if(/^[a-f]$/i.test(v)){letter=v.toUpperCase();break;}
+      if(/^[1-6]$/.test(v)&&it.ch[L[v-1]]!==undefined){letter=L[v-1];break;}
+      const hit=L.find(l=>it.ch[l]&&nz(it.ch[l])===nz(v)); if(hit){letter=hit;break;}
+    }
+    const cnt=Object.keys(it.ch).length, w=`Row ${n+1} (Q${it.idx})`;
+    if(cnt<2) warns.push(`${w}: fewer than 2 choices found`);
+    if(!letter) warns.push(`${w}: no answer found`); else if(it.ch[letter]===undefined) warns.push(`${w}: answer ${letter} has no choice`);
+    return derive(mkRow({printIndex:it.idx,question:it.question,ch:it.ch,letter,section}),base);
+  });
+  return {out,warns};
+}
+
+function importData(text,section,base){
+  const t=text.replace(/^\uFEFF/,"").trim(), warns=[]; let recs=[];
+  if(t[0]==="["||t[0]==="{"){
+    let j; try{j=JSON.parse(t);}catch(e){return {out:[],warns:["Invalid JSON: "+e.message]};}
+    if(!Array.isArray(j)) j=Object.values(j).find(Array.isArray)||[];
+    recs=j.filter(x=>x&&typeof x==="object");
+  } else {
+    const first=t.split("\n")[0], D=[",",";","\t"].map(d=>[d,first.split(d).length]).sort((a,b)=>b[1]-a[1])[0][0];
+    const rows=parseTSV(t,D).filter(r=>r.some(c=>c.trim()!==""));
+    if(!rows.length) return {out:[],warns:[]};
+    const hdr=rows[0].map(h=>h.trim().toLowerCase());
+    if(!hdr.includes("question")) warns.push("No “question” header found in the first row.");
+    recs=rows.slice(1).map(r=>{const o={};hdr.forEach((h,i)=>{o[h]=r[i]});return o;});
+  }
+  const num=v=>v!==""&&!isNaN(Number(v))?Number(v):v;
+  const out=recs.map((r0,i)=>{
+    const r={};Object.keys(r0).forEach(k=>r[k.trim().toLowerCase()]=r0[k]);
+    const o={};ALLC.forEach(c=>{const v=r[c.toLowerCase()];o[c]=v==null?"":String(v).trim();});
+    o.printIndex=o.printIndex===""?i+1:num(o.printIndex);
+    o.answer_letter=o.answer_letter.toUpperCase();
+    if(!o.answer_letter&&o.answer_index!==""&&L[Number(o.answer_index)-base]) o.answer_letter=L[Number(o.answer_index)-base];
+    if(!o.answer_letter&&o.answer_text) o.answer_letter=L.find(l=>nz(o["choice_"+l])===nz(o.answer_text))||"";
+    if(!o.section) o.section=section;
+    if(!o.question) warns.push(`Row ${i+1}: empty question`);
+    if(!o.answer_letter) warns.push(`Row ${i+1}: no answer found`);
+    return derive(o,base);
+  });
+  return {out,warns};
+}
+
+// ---- Plain-text parser: question line(s), choices (marked or not), optional "Answer:" line ----
+const P_ANS=/^(?:correct\s+answer|right\s+answer|answer|ans|key|الإجابة الصحيحة|الإجابة|الاجابة|الجواب)\s*[:：=\-)]\s*(.*)$/i;
+const P_KEY=/^\s*(?:answers?(?:\s*key)?|answer\s*sheet|key)\s*[:：]?\s*$/i;
+const P_QN=/^(?:q(?:uestion)?\.?\s*)?(\d+)\s*(?:[.):](?!\d)|-(?=\s))\s*/i;
+const P_LET=/^[*✓✔]*\s*\(?([A-Fa-fأابجدهو])\s*(?:[.):\-]|،)\s*(.*)$/;
+const P_NUM=/^[*✓✔]*\s*\(?([1-6])\s*(?:[.):](?!\d)|-(?=\s))\s*(.*)$/;
+const P_CORR=/^\s*[*✓✔]+\s*|\s*[*✓✔]+\s*$|\s*\((?:correct|صحيح)\)\s*$/i;
+const AR={"أ":"A","ا":"A","ب":"B","ج":"C","د":"D","ه":"E","و":"F"};
+const letOf=c=>AR[c]||c.toUpperCase();
+
+function parsePlain(text,section,base,keep){
+  let lines=text.replace(/\r/g,"").replace(/^\uFEFF/,"").split("\n").map(s=>s.trim());
+  const keyMap={}, warns=[];
+  const ki=lines.findIndex(l=>P_KEY.test(l));
+  if(ki>=0){ const rest=lines.slice(ki+1).join(" ");
+    for(const m of rest.matchAll(/(\d+)\s*[-.):=]?\s*\(?([A-Fa-f])\b/g)) keyMap[Number(m[1])]=m[2].toUpperCase();
+    lines=lines.slice(0,ki); }
+  // 1) blocks split by blank lines
+  let blocks=[],cur=[];
+  lines.forEach(l=>{ if(l===""){ if(cur.length){blocks.push(cur);cur=[];} } else cur.push(l); });
+  if(cur.length) blocks.push(cur);
+  // 2) split blocks holding several questions (answer line mid-block, or numbered questions among lettered choices)
+  const split=[];
+  blocks.forEach(b=>{
+    let parts=[],c=[];
+    b.forEach((l,i)=>{ c.push(l); if(P_ANS.test(l)&&i<b.length-1){parts.push(c);c=[];} });
+    if(c.length) parts.push(c);
+    parts.forEach(p=>{
+      const hasLet=p.slice(1).some(l=>P_LET.test(l));
+      if(!hasLet){split.push(p);return;}
+      let seg=[];
+      p.forEach((l,i)=>{ if(i>0&&P_QN.test(l)&&!P_LET.test(l)&&seg.some(x=>P_LET.test(x))){split.push(seg);seg=[];} seg.push(l); });
+      if(seg.length) split.push(seg);
+    });
+  });
+  // 3) merge "question only" block + following "choices only" block
+  const merged=[];
+  split.forEach(b=>{
+    const prev=merged[merged.length-1];
+    const choicesOnly=P_LET.test(b[0])&&letOf(b[0].match(P_LET)[1])==="A";
+    const prevQOnly=prev&&!prev.slice(1).some(l=>P_LET.test(l))&&!prev.some(l=>P_ANS.test(l))&&prev.length<=2;
+    if(choicesOnly&&prevQOnly) prev.push(...b); else merged.push([...b]);
+  });
+  // 4) parse each block
+  const out=[];
+  merged.forEach((b0,n)=>{
+    let lines2=[...b0],ans=null;
+    const ai=lines2.findIndex(l=>P_ANS.test(l));
+    if(ai>=0){ans=lines2[ai].match(P_ANS)[1].trim();lines2.splice(ai,1);}
+    const qm=lines2[0].match(P_QN), num=qm?Number(qm[1]):null;
+    let q=qm?lines2[0].slice(qm[0].length):lines2[0];
+    let rest=lines2.slice(1);
+    rest=rest.flatMap(l=>P_LET.test(l)&&/\s\(?[B-Fb-f]\s*[.)]/.test(l)?l.split(/\s+(?=\(?[A-Fa-f][.)])/):[l]);
+    const lc=rest.filter(l=>P_LET.test(l)).length, nc=rest.filter(l=>P_NUM.test(l)).length;
+    const ch={}; let correct="";
+    const put=(l,t)=>{let m=t.match(P_CORR);let tt=t.replace(P_CORR,"").trim();if(m&&!correct)correct=l;ch[l]=tt;};
+    if(lc>=2||(lc>=1&&nc===0&&rest.length>=1&&P_LET.test(rest[0]))){
+      let last=null;
+      rest.forEach(l=>{
+        const m=l.match(P_LET);
+        if(m){ let k=letOf(m[1]); if(ch[k]!==undefined) k=L.find(x=>ch[x]===undefined)||k; put(k,(/^[*✓✔]/.test(l)?"*":"")+m[2].trim()); last=k; }
+        else if(last) ch[last]=(ch[last]+" "+l).trim(); else q+=(keep?"\n":" ")+l;
+      });
+    } else if(nc>=2){
+      let last=null;
+      rest.forEach(l=>{
+        const m=l.match(P_NUM);
+        if(m){ last=L[Number(m[1])-1]; put(last,(/^[*✓✔]/.test(l)?"*":"")+m[2].trim()); }
+        else if(last) ch[last]=(ch[last]+" "+l).trim(); else q+=(keep?"\n":" ")+l;
+      });
+    } else {
+      rest.slice(0,6).forEach((l,i)=>put(L[i],l));
+      if(rest.length>6) warns.push(`Row ${n+1}: ${rest.length} lines after the question — separate questions with a blank line`);
+    }
+    let letter=correct;
+    if(!letter&&ans){
+      const v=ans.replace(/^["“]|["”]$/g,"").trim();
+      const m=v.match(/^\(?([A-Fa-fأابجدهو])(?:\s*[.):]\s*.*|\s*)$/);
+      if(m&&ch[letOf(m[1])]!==undefined) letter=letOf(m[1]);
+      else if(/^[1-6]$/.test(v)&&ch[L[v-1]]!==undefined) letter=L[v-1];
+      else { const nv=nz(v);
+        letter=L.find(l=>ch[l]&&nz(ch[l])===nv)||L.find(l=>ch[l]&&nv.length>2&&(nz(ch[l]).includes(nv)||nv.includes(nz(ch[l]))))||""; }
+    }
+    const pi=num??(n+1);
+    if(!letter&&(keyMap[pi]||keyMap[n+1])) letter=keyMap[pi]||keyMap[n+1];
+    const w=`Row ${n+1}${num?` (Q${num})`:""}`;
+    if(Object.keys(ch).length<2) warns.push(`${w}: fewer than 2 choices found`);
+    if(!letter) warns.push(`${w}: no answer found`); else if(ch[letter]===undefined) warns.push(`${w}: answer ${letter} has no choice`);
+    out.push(derive(mkRow({printIndex:pi,question:q.trim(),ch,letter,section}),base));
+  });
+  return {out,warns};
+}
+
+// ---- NotebookLM export: question paragraph, then "A." alone on a line + text line, blank lines everywhere, "Answer:X" ends a question ----
+function parseNotebook(text,section,base,keep){
+  const raw=text.replace(/\r/g,"").replace(/^\uFEFF/,"").split("\n").map(s=>s.trim());
+  const qs=[]; let blank=false, pending=null;
+  const fresh=()=>({q:[],ch:[],ans:null});
+  let cur=fresh();
+  const flush=()=>{ if(cur.q.length||cur.ch.length) qs.push(cur); cur=fresh(); pending=null; };
+  for(const l of raw){
+    if(l===""){blank=true;continue;}
+    const bb=blank; blank=false;
+    const am=l.match(P_ANS);
+    if(am){ cur.ans=am[1].trim(); flush(); continue; }
+    const mo=l.match(/^([*✓✔]*)\s*\(?([A-Fa-fأابجدهو])\s*(?:[.):\-]|،)\s*(.*)$/);
+    if(mo&&pending===null&&cur.q.length&&letOf(mo[2])===L[cur.ch.length]){
+      cur.ch.push(mo[1]?"*"+mo[3].trim():mo[3].trim());
+      if(!mo[3].trim()) pending=cur.ch.length-1;
+      continue;
+    }
+    if(pending!==null){ cur.ch[pending]=(cur.ch[pending]+" "+l).trim(); pending=null; continue; }
+    if(cur.ch.length){
+      if(bb&&cur.ch.length>=2){ flush(); cur.q.push(l); }          // new question without an Answer line
+      else cur.ch[cur.ch.length-1]=(cur.ch[cur.ch.length-1]+" "+l).trim(); // wrapped choice
+      continue;
+    }
+    cur.q.push(l);
+  }
+  flush();
+  const txt=qs.map(x=>[...(keep?x.q:[x.q.join(" ")]),...x.ch.map((t,i)=>`${L[i]}) ${t}`),x.ans!=null?`Answer: ${x.ans}`:""].filter(Boolean).join("\n")).join("\n\n");
+  return parsePlain(txt,section,base,keep);
+}
+
+const esc=(v,D)=>{const s=String(v??"");return (s.includes(D)||/["\n\r]/.test(s))?'"'+s.replace(/"/g,'""')+'"':s;};
+const toCSV=(r,cols,D)=>[cols.join(D),...r.map(o=>cols.map(c=>esc(o[c],D)).join(D))].join("\n");
+const toJSON=(r,cols)=>JSON.stringify(r.map(o=>{const x={};cols.forEach(c=>x[c]=c==="answer_index"&&o[c]===""?null:o[c]);return x;}),null,2);
+const shuffleArr=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;};
+const KEEPPOS=/\b(all|none|both|neither)\b[^.]*\b(above|these|them|the)\b/i;
+
+function remap(o,base,fn){ // fn(list of {l,t}) -> new ordered list
+  const items=L.map(l=>({l,t:String(o["choice_"+l]||"")})).filter(x=>x.t.trim());
+  const ordered=fn(items), n={...o};
+  L.forEach((l,i)=>n["choice_"+l]=ordered[i]?ordered[i].t:"");
+  const k=ordered.findIndex(x=>x.l===o.answer_letter);
+  n.answer_letter=k>=0?L[k]:o.answer_letter;
+  return derive(n,base);
+}
+
+function validate(rows){
+  const issues=[],dupQ=new Set(),seenQ={},seenIdx={};let gap=false,dupIdx=false;
+  rows.forEach((o,i)=>{
+    const n=i+1, add=(kind,msg)=>issues.push({n,kind,msg});
+    const ch=L.map(l=>String(o["choice_"+l]||"").trim()), cnt=ch.filter(Boolean).length;
+    if(!String(o.question).trim()) add("err","empty question");
+    if(cnt<2) add("err","fewer than 2 choices"); else if(cnt<4) add("info",`only ${cnt} choices`);
+    const last=ch.reduce((m,c,k)=>c?k:m,-1);
+    if(ch.slice(0,last).some(c=>!c)){gap=true;add("warn","blank choice before a filled one");}
+    const nn=ch.filter(Boolean).map(nz); if(new Set(nn).size<nn.length) add("warn","duplicate choices");
+    const li=L.indexOf(o.answer_letter);
+    if(li<0) add("err","no valid answer letter"); else if(!ch[li]) add("err",`answer ${o.answer_letter} points to a blank choice`);
+    const q=nz(o.question); if(q){ if(seenQ[q]!==undefined){dupQ.add(i);add("warn",`same question as row ${seenQ[q]+1}`);} else seenQ[q]=i; }
+    const p=String(o.printIndex); if(seenIdx[p]!==undefined) dupIdx=true; else seenIdx[p]=i;
+  });
+  const rank={err:0,warn:1,info:2}; issues.sort((a,b)=>rank[a.kind]-rank[b.kind]);
+  return {issues,dupQ,gap,dupIdx};
+}
+
+function Cell({v,onCommit,w,type}){
+  const [t,setT]=useState(String(v));
+  useEffect(()=>setT(String(v)),[v]);
+  return <input dir="auto" className="cell" value={t} style={{minWidth:w}} onChange={e=>setT(e.target.value)}
+    onBlur={()=>{if(t!==String(v))onCommit(t)}} onKeyDown={e=>{if(e.key==="Enter")e.target.blur()}}/>;
+}
+
+function Preview({rows,cols}){
+  return (<div className="scroll"><table>
+    <thead><tr><th>#</th>{cols.map(c=><th key={c}>{c}</th>)}</tr></thead>
+    <tbody>{rows.map((o,i)=><tr key={i}><td className="ro">{i+1}</td>
+      {cols.map(c=><td dir="auto" key={c} className={c.startsWith("answer")?"a":""}>{String(o[c])}</td>)}</tr>)}</tbody>
+  </table></div>);
+}
+
+function DataTable({vis,cols,onEdit,onDelete,onMove,canMove,total}){
+  return (<div className="scroll"><table>
+    <thead><tr><th>#</th>{cols.map(c=><th key={c}>{c}</th>)}<th></th></tr></thead>
+    <tbody>{vis.map(({o,i})=><tr key={i}><td className="ro">{i+1}</td>
+      {cols.map(c=>{
+        if(c==="answer_letter") return <td key={c}><select className="cell" value={o[c]} onChange={e=>onEdit(i,c,e.target.value)} style={{minWidth:56,width:"auto"}}>
+          <option value="">–</option>{L.map(l=><option key={l}>{l}</option>)}</select></td>;
+        if(c==="answer_index"||c==="answer_text") return <td key={c} dir="auto" className="a">{String(o[c])}</td>;
+        return <td key={c}><Cell v={o[c]} w={c==="question"?260:c.startsWith("choice")?140:c==="section"?100:64} onCommit={v=>onEdit(i,c,v)}/></td>;
+      })}
+      <td style={{whiteSpace:"nowrap"}}>
+        <button className="sm" disabled={!canMove||i===0} onClick={()=>onMove(i,-1)} title="Move up">↑</button>{" "}
+        <button className="sm" disabled={!canMove||i===total-1} onClick={()=>onMove(i,1)} title="Move down">↓</button>{" "}
+        <button className="sm" onClick={()=>onDelete(i)} title="Delete row">✕</button></td></tr>)}</tbody>
+  </table></div>);
+}
+
+function Practice({rows,onClose}){
+  const valid=rows.filter(o=>L.indexOf(o.answer_letter)>=0&&L.filter(l=>String(o["choice_"+l]).trim()).length>=2);
+  const [pool,setPool]=useState(()=>shuffleArr(valid));
+  const [i,setI]=useState(0),[pick,setPick]=useState(""),[miss,setMiss]=useState([]),[okN,setOk]=useState(0);
+  const q=pool[i];
+  const restart=list=>{setPool(shuffleArr(list));setI(0);setPick("");setMiss([]);setOk(0);};
+  const answer=l=>{if(pick)return;setPick(l);if(l===q.answer_letter)setOk(x=>x+1);else setMiss(m=>[...m,q]);};
+  return (<div className="card">
+    <div className="bar" style={{marginTop:0,justifyContent:"space-between"}}>
+      <h2 style={{margin:0}}>Practice mode</h2><button onClick={onClose}>Close</button></div>
+    {!valid.length&&<div className="msg warn">No valid questions to practise (each needs ≥2 choices and an answer).</div>}
+    {valid.length>0&&q&&<>
+      <div className="msg mut">Question {i+1} of {pool.length} · correct so far: {okN}</div>
+      <p dir="auto" style={{whiteSpace:"pre-wrap",fontWeight:600}}>{q.question}</p>
+      {L.filter(l=>String(q["choice_"+l]).trim()).map(l=>{
+        const cls=pick?(l===q.answer_letter?"right":(l===pick?"wrong":"")):"";
+        return <button key={l} dir="auto" className={"opt "+cls} onClick={()=>answer(l)}>{l}. {q["choice_"+l]}</button>;})}
+      {pick&&<div className="bar"><span className={pick===q.answer_letter?"ok":"bad"}>{pick===q.answer_letter?"Correct!":`Wrong — answer: ${q.answer_letter}`}</span>
+        <button className="p" onClick={()=>{setPick("");setI(i+1);}}>{i+1<pool.length?"Next":"Finish"}</button></div>}
+    </>}
+    {valid.length>0&&!q&&<>
+      <p><b>{okN} / {pool.length}</b> correct.</p>
+      {miss.length>0&&<><div className="msg warn">Missed questions:</div>
+        <ul className="iss">{miss.map((m,k)=><li key={k} dir="auto">{m.question} — <span className="ok">{m.answer_letter}. {m.answer_text}</span></li>)}</ul></>}
+      <div className="bar"><button className="p" disabled={!miss.length} onClick={()=>restart(miss)}>Retry missed ({miss.length})</button>
+        <button onClick={()=>restart(valid)}>Practise all again</button></div></>}
+  </div>);
+}
+
+const esc2=s=>String(s??"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+const nCh=o=>L.filter(l=>String(o["choice_"+l]||"").trim()).length;
+const validQ=o=>L.indexOf(o.answer_letter)>=0&&String(o["choice_"+o.answer_letter]||"").trim()&&nCh(o)>=2;
+const locked=o=>L.some(l=>KEEPPOS.test(String(o["choice_"+l]||"")));
+const dist=qs=>{const c={};L.forEach(l=>c[l]=0);qs.forEach(o=>{if(c[o.answer_letter]!==undefined)c[o.answer_letter]++;});return c;};
+
+// Reorder choices so correct-answer letters are spread as evenly as possible
+function balanceQs(qs,base){
+  const counts={};L.forEach(l=>counts[l]=0);
+  qs.forEach(o=>{if(locked(o)&&counts[o.answer_letter]!==undefined)counts[o.answer_letter]++;});
+  const order=shuffleArr(qs.map((_,i)=>i).filter(i=>!locked(qs[i]))).sort((a,b)=>nCh(qs[a])-nCh(qs[b]));
+  const res=[...qs];
+  order.forEach(i=>{
+    const o=qs[i],cand=L.slice(0,nCh(o)),min=Math.min(...cand.map(l=>counts[l]));
+    const target=shuffleArr(cand.filter(l=>counts[l]===min))[0];
+    counts[target]++;
+    res[i]=remap(o,base,items=>{
+      const ans=items.find(x=>x.l===o.answer_letter),rest=shuffleArr(items.filter(x=>x!==ans)),out=[];let r=0;
+      for(let p=0;p<items.length;p++)out.push(L[p]===target?ans:rest[r++]);
+      return out;
+    });
+  });
+  return res;
+}
+
+function gridHTML(qs,per,fill){
+  let h="";
+  for(let s=0;s<qs.length;s+=per){
+    const part=qs.slice(s,s+per),pad=per-part.length;
+    h+=`<table class="grid"><tr>${part.map((_,i)=>`<th>${s+i+1}</th>`).join("")}${'<th class="e"></th>'.repeat(pad)}</tr><tr>${part.map(q=>`<td>${fill?q.answer_letter:""}</td>`).join("")}${'<td class="e"></td>'.repeat(pad)}</tr></table>`;
+  }
+  return h;
+}
+
+function buildHTML(exams,o){
+  const css=`@page{size:A4;margin:14mm 14mm 16mm;@bottom-center{content:counter(page) " / " counter(pages);font-size:10px;color:#666}}
+*{box-sizing:border-box}body{font:13.5px/1.5 Georgia,"Times New Roman","Noto Naskh Arabic",Tahoma,serif;color:#111;background:#fff;margin:0;padding:22px}
+.pg{page-break-after:always;break-after:page}.pg:last-child{page-break-after:auto;break-after:auto}
+.top{position:relative;text-align:center;padding:0 0 10px;margin-bottom:12px;border-bottom:3px double #111}
+.inst{font:600 12px Arial,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#444;margin:0 90px 4px}
+h1{font-size:25px;line-height:1.2;margin:0 90px}
+.tag{display:inline-block;margin-top:6px;padding:1px 14px;border:1px solid #111;border-radius:99px;font:bold 11px Arial,sans-serif;letter-spacing:.1em;text-transform:uppercase}
+.ver{position:absolute;top:0;inset-inline-end:0;background:#111;color:#fff;border-radius:6px;padding:5px 12px;font:bold 12px Arial,sans-serif;white-space:nowrap}
+.info{width:100%;border-collapse:collapse;table-layout:fixed;margin:0 0 12px;border:1.5px solid #111}
+.info th,.info td{border:1px solid #888;padding:6px 10px;vertical-align:middle;text-align:start}
+.info th{width:19%;background:#efefef;font:bold 10.5px Arial,sans-serif;letter-spacing:.07em;text-transform:uppercase;color:#222}
+.info td{width:31%;font:600 14px Arial,"Noto Naskh Arabic",Tahoma,sans-serif;height:32px}
+.info td.w{height:38px}.info td small{font-weight:400;color:#555;font-size:11px;margin-inline-start:6px}
+.info td.sc{text-align:end;color:#555;font-weight:400}
+.box{border:1px solid #111;border-radius:4px;padding:6px 12px;margin:0 0 12px;font-size:12.5px}
+.box b{font:bold 12px Arial,sans-serif;text-transform:uppercase;letter-spacing:.05em}.box ol{margin:4px 0 0;padding-inline-start:20px}
+.sec{font:bold 11px Arial,sans-serif;text-transform:uppercase;letter-spacing:.05em;margin:0 0 3px}
+.grid{width:100%;border-collapse:collapse;table-layout:fixed;margin:0 0 6px;text-align:center}
+.grid th,.grid td{border:1px solid #111;font:bold 12px Arial,sans-serif;padding:0;height:26px}.grid th{background:#eee;height:20px;font-size:11px}
+.grid .e{border:none;background:none}
+.qs{margin-top:12px}.qs.two{columns:2;column-gap:26px;column-rule:1px solid #bbb}
+.q{margin:0 0 12px;break-inside:avoid}.qt,.c{white-space:pre-wrap}.qt b{margin-inline-end:2px}
+.c{padding-inline-start:22px}.cr{display:flex;flex-wrap:wrap;gap:2px 22px;padding-inline-start:22px}
+h2{font:bold 13px Arial,sans-serif;margin:14px 0 8px;border-bottom:1px solid #777;column-span:all}
+@media print{body{padding:0}}`;
+  const row=(l1,v1,l2,v2,cls)=>`<tr><th>${l1}</th><td dir="auto" class="${cls||""}">${v1}</td><th>${l2}</th><td dir="auto" class="${cls||""}">${v2}</td></tr>`;
+  const head=(vt,n,sub)=>{
+    const tm=Number(o.total), per=o.perQ&&tm>0&&n?` <small>(${+(tm/n).toFixed(2)} per question)</small>`:"";
+    return `<div class="top">${vt?`<div class="ver">${vt}</div>`:""}${o.inst?`<div class="inst" dir="auto">${esc2(o.inst)}</div>`:""}<h1 dir="auto">${esc2(o.title)}</h1>${sub?`<div class="tag">${sub}</div>`:""}</div>
+<table class="info">${row("Course Title",esc2(o.course),"Course Code",esc2(o.code))}${row("Department",esc2(o.dept),"Duration",esc2(o.duration))}${row("Total Mark",esc2(o.total)+per,"Score",o.total?"/ "+esc2(o.total):"","")}
+${row("Student’s Name","","Student’s ID","","w")}</table>`;
+  };
+  const instr=(o.instr||"").split("\n").map(s=>s.trim()).filter(Boolean);
+  const body=exams.map((qs,v)=>{
+    const vt=exams.length>1?`Version ${v+1}`:"", n=qs.length;
+    let h=`<section class="pg">${head(vt,n,"")}`;
+    if(instr.length)h+=`<div class="box"><b>Instructions</b><ol>${instr.map(s=>`<li dir="auto">${esc2(s)}</li>`).join("")}</ol></div>`;
+    if(o.grid)h+=`<div class="sec">Answer sheet — write the letter of your answer under the question number</div>${gridHTML(qs,o.per,false)}`;
+    h+=`<div class="qs${o.twoCol?" two":""}">`;
+    let last=null;
+    qs.forEach((q,i)=>{
+      if(o.heads&&!o.shufQ&&(q.section||"")!==last){last=q.section||"";if(last)h+=`<h2 dir="auto">${esc2(last)}</h2>`;}
+      h+=`<div class="q"><div class="qt" dir="auto"><b>${i+1}.</b> ${esc2(q.question)}</div>`;
+      const cs=L.map(l=>[l,String(q["choice_"+l]||"").trim()]).filter(x=>x[1]);
+      if(o.compact&&cs.every(x=>x[1].length<=24)) h+=`<div class="cr" dir="auto">${cs.map(x=>`<span>${x[0]}. ${esc2(x[1])}</span>`).join("")}</div>`;
+      else cs.forEach(x=>{h+=`<div class="c" dir="auto">${x[0]}. ${esc2(x[1])}</div>`;});
+      h+="</div>";
+    });
+    h+="</div></section>";
+    if(o.keyMode==="after")h+=`<section class="pg">${head(vt,n,"Answer key")}<div class="sec">Correct answers</div>${gridHTML(qs,o.per,true)}</section>`;
+    return h;
+  }).join("");
+  return `<!DOCTYPE html><html><head><meta charset="utf-8"><title>${esc2(o.title)}</title><style>${css}</style></head><body>${body}</body></html>`;
+}
+
+const DEF_INSTR="Write your name and ID in the spaces provided.\nChoose the single best answer for each question.\nWrite the letter of your answer (A, B, C or D) in the answer table at the top of the first page.\nAnswers written outside the table will not be graded.\nMobile phones and other electronic devices are not allowed.";
+
+function ExamBuilder({data,base,dl,setNote}){
+  const sv=useRef((()=>{try{return JSON.parse(localStorage.getItem("examconv:eb"))||{}}catch(e){return {}}})()).current;
+  const [counts,setCounts]=useState({});
+  const [m,setM]=useState({inst:"",title:"Exam",course:"",code:"",dept:"",duration:"",total:"",instr:DEF_INSTR,...(sv.m||{})});
+  const [o2,setO2]=useState({twoCol:false,compact:true,grid:true,per:20,perQ:true,heads:true,keyMode:"after",...(sv.o||{})});
+  const [versions,setVersions]=useState(1);
+  const [rand,setRand]=useState(true),[shufQ,setShufQ]=useState(true),[shufC,setShufC]=useState(true),[autoBal,setAutoBal]=useState(false);
+  const [exams,setExams]=useState(null),[msg,setMsg]=useState("");
+  const fr=useRef(null);
+  useEffect(()=>{try{localStorage.setItem("examconv:eb",JSON.stringify({m,o:o2}));}catch(e){}},[m,o2]);
+  const setF=k=>e=>setM({...m,[k]:e.target.value});
+  const setB=k=>e=>setO2({...o2,[k]:e.target.checked});
+  const sections=useMemo(()=>[...new Set(data.map(o=>o.section||""))],[data]);
+  const avail=useMemo(()=>{const a={};sections.forEach(s=>a[s]=data.filter(o=>(o.section||"")===s&&validQ(o)).length);return a;},[data,sections]);
+  const cnt=s=>Math.max(0,Math.min(avail[s]||0,counts[s]??avail[s]));
+  const total=sections.reduce((n,s)=>n+cnt(s),0);
+  const empty=[["Course title",m.course],["Course code",m.code],["Department",m.dept],["Duration",m.duration],["Total mark",m.total]].filter(x=>!String(x[1]).trim()).map(x=>x[0]);
+
+  function generate(){
+    if(!total){setMsg("Choose at least one question.");return;}
+    const sel=[];
+    sections.forEach(s=>{
+      const pool=data.filter(o=>(o.section||"")===s&&validQ(o));
+      let pick=rand?shuffleArr(pool).slice(0,cnt(s)):pool.slice(0,cnt(s));
+      if(rand)pick=pick.sort((a,b)=>pool.indexOf(a)-pool.indexOf(b));
+      sel.push(...pick);
+    });
+    const ex=Array.from({length:versions},()=>{
+      let qs=sel.map(o=>({...o}));
+      if(shufQ)qs=shuffleArr(qs);
+      if(shufC)qs=qs.map(o=>locked(o)?o:remap(o,base,shuffleArr));
+      if(autoBal)qs=balanceQs(qs,base);
+      return qs;
+    });
+    setExams(ex);
+    setMsg(versions>1&&!shufQ&&!shufC?"Note: with both shuffles off, all versions are identical.":"");
+  }
+  const balance=()=>{setExams(ex=>ex.map(q=>balanceQs(q,base)));setMsg("Answer letters balanced in every version.");};
+  const opts={...m,...o2,shufQ};
+  const html=useMemo(()=>exams?buildHTML(exams,opts):"",[exams,JSON.stringify(opts)]);
+  const keyCsv=()=>["version,number,answer_letter,printIndex,section",...exams.flatMap((qs,v)=>qs.map((q,i)=>[v+1,i+1,q.answer_letter,q.printIndex,esc(q.section,",")].join(",")))].join("\n");
+  const fn=(m.code||m.title).replace(/[^\w\-\u0600-\u06FF]+/g,"_")||"exam";
+  async function save(name,content){
+    if(!dl){setNote("Direct download isn’t available in this view.");return;}
+    try{await dl.save({filename:name,data:content});setNote("File sent. Open the HTML and press Ctrl+P to print or save as PDF.");}
+    catch(e){setNote(e&&e.code==="declined"?"Save cancelled.":"Couldn’t save the file.");}
+  }
+  function print(){try{fr.current.contentWindow.focus();fr.current.contentWindow.print();}catch(e){setMsg("Printing isn’t allowed from this view — download the HTML and print it from your browser.");}}
+
+  return (<div className="card">
+    <h2>Exam builder — printable exams &amp; answer keys</h2>
+    <div className="scroll" style={{maxHeight:220}}><table>
+      <thead><tr><th>Section</th><th>Usable questions</th><th>Pick</th></tr></thead>
+      <tbody>{sections.map(s=><tr key={s}><td dir="auto">{s||"(no section)"}</td><td>{avail[s]}</td>
+        <td><input type="number" min="0" max={avail[s]} className="cell" style={{width:80}} value={cnt(s)}
+          onChange={e=>setCounts({...counts,[s]:Math.max(0,Number(e.target.value)||0)})}/></td></tr>)}</tbody>
+    </table></div>
+    <div className="msg mut">Total: {total} questions per exam (questions without a valid answer or with fewer than 2 choices are excluded).</div>
+
+    <h2 style={{marginTop:14}}>Exam header</h2>
+    <div className="row">
+      <label>Institution / Faculty (optional)<input dir="auto" value={m.inst} onChange={setF("inst")}/></label>
+      <label>Exam title<input dir="auto" value={m.title} onChange={setF("title")} placeholder="e.g. Midterm Exam"/></label>
+    </div>
+    <div className="row" style={{marginTop:8}}>
+      <label style={{flex:"2 1 220px"}}>Course title *<input dir="auto" value={m.course} onChange={setF("course")}/></label>
+      <label>Course code *<input dir="auto" value={m.code} onChange={setF("code")}/></label>
+      <label>Department *<input dir="auto" value={m.dept} onChange={setF("dept")}/></label>
+      <label>Duration *<input dir="auto" value={m.duration} onChange={setF("duration")} placeholder="e.g. 60 minutes"/></label>
+      <label style={{flex:"0 1 120px"}}>Total mark *<input dir="auto" value={m.total} onChange={setF("total")} placeholder="e.g. 20"/></label>
+    </div>
+    <div className="msg mut">Student’s Name and Student’s ID are always printed as blank lines for students to fill in.{empty.length>0&&<span className="warn"> Still empty (they will print as blank lines): {empty.join(", ")}.</span>}</div>
+    <label className="chk" style={{display:"block",marginTop:8}}>Instructions (one per line)
+      <textarea dir="auto" value={m.instr} onChange={setF("instr")} style={{minHeight:100,fontFamily:"inherit",whiteSpace:"pre-wrap",marginTop:4}}/></label>
+
+    <h2 style={{marginTop:14}}>Layout</h2>
+    <div className="row">
+      <label style={{flex:"0 1 110px"}}>Versions<input type="number" min="1" max="8" value={versions} onChange={e=>setVersions(Math.max(1,Math.min(8,Number(e.target.value)||1)))}/></label>
+      <label style={{flex:"0 1 190px"}}>Answer-table columns
+        <select value={o2.per} onChange={e=>setO2({...o2,per:Number(e.target.value)})}><option value={10}>10 per row</option><option value={15}>15 per row</option><option value={20}>20 per row</option><option value={25}>25 per row</option></select></label>
+      <label style={{flex:"0 1 190px"}}>Answer key
+        <select value={o2.keyMode} onChange={e=>setO2({...o2,keyMode:e.target.value})}><option value="after">Page after each version</option><option value="none">No key in the file</option></select></label>
+    </div>
+    <div className="bar">
+      <label className="chk"><input type="checkbox" checked={o2.grid} onChange={setB("grid")}/>Answer table at top</label>
+      <label className="chk"><input type="checkbox" checked={o2.twoCol} onChange={setB("twoCol")}/>Two-column questions</label>
+      <label className="chk"><input type="checkbox" checked={o2.compact} onChange={setB("compact")}/>Short choices on one line</label>
+      <label className="chk"><input type="checkbox" checked={o2.perQ} onChange={setB("perQ")}/>Show mark per question</label>
+      <label className="chk"><input type="checkbox" checked={o2.heads} onChange={setB("heads")}/>Section headings (when not shuffling questions)</label>
+    </div>
+    <h2 style={{marginTop:14}}>Selection</h2>
+    <div className="bar" style={{marginTop:0}}>
+      <label className="chk"><input type="checkbox" checked={rand} onChange={e=>setRand(e.target.checked)}/>Random pick (else first N)</label>
+      <label className="chk"><input type="checkbox" checked={shufQ} onChange={e=>setShufQ(e.target.checked)}/>Shuffle question order</label>
+      <label className="chk"><input type="checkbox" checked={shufC} onChange={e=>setShufC(e.target.checked)}/>Shuffle choices</label>
+      <label className="chk"><input type="checkbox" checked={autoBal} onChange={e=>setAutoBal(e.target.checked)}/>Auto-balance letters</label>
+    </div>
+    <div className="bar">
+      <button className="p" onClick={generate}>{exams?"Re-roll exam":"Generate exam"}</button>
+      <button onClick={balance} disabled={!exams}>Balance answer letters</button>
+      <button className="p" disabled={!exams||dl===null} onClick={()=>save(fn+".html",html)}>Download printable HTML</button>
+      <button disabled={!exams||dl===null} onClick={()=>save(fn+"_key.csv",keyCsv())}>Download key CSV</button>
+      <button disabled={!exams} onClick={print}>Print</button>
+    </div>
+    {msg&&<div className="msg warn">{msg}</div>}
+    {exams&&<>
+      <div style={{marginTop:10}}>{exams.map((qs,v)=>{const d=dist(qs),n=qs.length,used=L.filter(l=>d[l]);
+        return <div key={v} className="msg mut" style={{margin:"2px 0"}}>{exams.length>1?`Version ${v+1}`:"Exam"} · {n} questions · {used.map(l=>`${l}: ${d[l]} (${Math.round(100*d[l]/n)}%)`).join(" · ")}</div>;})}</div>
+      <h2 style={{marginTop:12}}>Preview</h2>
+      <iframe ref={fr} title="Exam preview" srcDoc={html} style={{width:"100%",height:640,border:"1px solid var(--bd)",borderRadius:8,background:"#fff"}}/>
+    </>}
+  </div>);
+}
+
+function App(){
+  const init=useRef((()=>{try{return JSON.parse(localStorage.getItem(LS))||{}}catch(e){return {}}})()).current;
+  const [raw,setRaw]=useState("");
+  const [section,setSection]=useState(init.section||"");
+  const [base,setBase]=useState(init.base??0);
+  const [mode,setMode]=useState(init.mode||"keep");
+  const [start,setStart]=useState(init.start??1);
+  const [delim,setDelim]=useState(init.delim||",");
+  const [bom,setBom]=useState(init.bom??true);
+  const [keep,setKeep]=useState(init.keep??false);
+  const [source,setSource]=useState("excel");
+  const [staged,setStaged]=useState(null);
+  const [data,setData]=useState(Array.isArray(init.data)?init.data:[]);
+  const [hist,setHist]=useState([]);
+  const [sec,setSec]=useState("");
+  const [practice,setPractice]=useState(0);
+  const [note,setNote]=useState("");
+  const [dl,setDl]=useState(undefined);
+
+  useEffect(()=>{let ok=true;
+    (async()=>{try{const d=window.claude&&await window.claude.use("downloads");if(ok)setDl(d||null);}catch(e){if(ok)setDl(null);}})();
+    return()=>{ok=false};},[]);
+  useEffect(()=>{try{localStorage.setItem(LS,JSON.stringify({data,section,base,mode,start,delim,bom,keep}));}catch(e){}},[data,section,base,mode,start,delim,bom,keep]);
+
+  const key=JSON.stringify([raw,section,source,keep]);
+  const stale=staged&&staged.key!==key;
+
+  function parse(txt){
+    const t=typeof txt==="string"?txt:raw;
+    const r=source==="import"?importData(t,section.trim(),base):source==="text"?parsePlain(t,section.trim(),base,keep):source==="notebook"?parseNotebook(t,section.trim(),base,keep):convert(t,section.trim(),base,keep);
+    setStaged({...r,key:JSON.stringify([t,section,source,keep])});setNote("");
+  }
+  function onFile(e){
+    const f=e.target.files&&e.target.files[0]; if(!f) return;
+    f.text().then(t=>{setRaw(t);parse(t);}).catch(()=>setNote("Couldn’t read that file."));
+    e.target.value="";
+  }
+  const shown=useMemo(()=>{
+    if(!staged) return [];
+    let out=staged.out;
+    if(mode!=="keep"){
+      const s=mode==="start"?(Number(start)||0):data.reduce((m,o)=>Math.max(m,Number(o.printIndex)||0),0)+1;
+      out=out.map((o,i)=>({...o,printIndex:s+i}));
+    }
+    return out.map(o=>derive(o,base));
+  },[staged,mode,start,data,base]);
+
+  const mutate=fn=>{setHist(h=>[...h.slice(-19),data]);setData(fn(data));};
+  const undo=()=>{if(!hist.length)return;setData(hist[hist.length-1]);setHist(hist.slice(0,-1));setNote("Undone.");};
+  function commit(replace){
+    mutate(d=>replace?shown:[...d,...shown]);
+    setNote(`${replace?"Replaced data with":"Added"} ${shown.length} questions — ${replace?shown.length:data.length+shown.length} total.`);
+    setStaged(null);
+  }
+  const changeBase=b=>{setBase(b);setData(d=>d.map(o=>derive(o,b)));};
+  const edit=(i,c,v)=>mutate(d=>d.map((o,k)=>k===i?derive({...o,[c]:c==="printIndex"&&v.trim()!==""&&!isNaN(Number(v))?Number(v):v},base):o));
+  const del=i=>mutate(d=>d.filter((_,k)=>k!==i));
+  const move=(i,dir)=>mutate(d=>{const a=[...d],j=i+dir;if(j<0||j>=a.length)return d;[a[i],a[j]]=[a[j],a[i]];return a;});
+
+  const sections=useMemo(()=>[...new Set(data.map(o=>o.section||""))],[data]);
+  const secSel=sections.includes(sec)?sec:"";
+  const vis=useMemo(()=>data.map((o,i)=>({o,i})).filter(x=>!secSel||(x.o.section||"")===secSel),[data,secSel]);
+  const visRows=useMemo(()=>vis.map(x=>x.o),[vis]);
+  const cols=useMemo(()=>colsFor(data),[data]);
+  const csv=useMemo(()=>visRows.length?toCSV(visRows,cols,delim):"",[visRows,cols,delim]);
+  const json=useMemo(()=>visRows.length?toJSON(visRows,cols):"",[visRows,cols]);
+  const val=useMemo(()=>validate(data),[data]);
+  const stats=useMemo(()=>{
+    const sc={},lc={};
+    visRows.forEach(o=>{sc[o.section||"(none)"]=(sc[o.section||"(none)"]||0)+1;if(o.answer_letter)lc[o.answer_letter]=(lc[o.answer_letter]||0)+1;});
+    return {sc,lc,n:visRows.length};
+  },[visRows]);
+  const fname=((secSel||(data[0]&&data[0].section))||"exam").replace(/[^\w\-\u0600-\u06FF]+/g,"_");
+
+  function shuffleChoices(){
+    let skipped=0;
+    mutate(d=>d.map(o=>{
+      const items=L.map(l=>String(o["choice_"+l]||"")).filter(t=>t.trim());
+      if(items.some(t=>KEEPPOS.test(t))){skipped++;return o;}
+      return remap(o,base,shuffleArr);
+    }));
+    setNote(`Choices shuffled${skipped?` (${skipped} questions with “all/none of the above” kept as-is)`:""}.`);
+  }
+  async function save(ext,content){
+    if(!dl){setNote("Direct download isn’t available in this view — use the Copy buttons instead.");return;}
+    try{await dl.save({filename:`${fname}.${ext}`,data:ext==="csv"&&bom?"\uFEFF"+content:content});setNote(`${ext.toUpperCase()} export sent.`);}
+    catch(e){setNote(e&&e.code==="declined"?"Save cancelled.":`Couldn’t save (${e&&e.code||"error"}). Try Copy instead.`);}
+  }
+  async function copy(t,label){
+    try{await navigator.clipboard.writeText(t);setNote(`${label} copied.`);}
+    catch(e){setNote("Clipboard blocked — select the text in the box and copy manually.");}
+  }
+  const errs=val.issues.filter(x=>x.kind==="err").length, warnsN=val.issues.filter(x=>x.kind==="warn").length, infos=val.issues.filter(x=>x.kind==="info").length;
+
+  return (
+    <div className="wrap">
+      <h1>Exam → CSV / JSON</h1>
+      <p className="sub">Paste or import exams, parse, add to your combined set, fix anything in the table, then export. Data autosaves in this browser.</p>
+
+      <div className="card">
+        <div className="row">
+          <label>Section (for this exam’s rows)
+            <input dir="auto" value={section} onChange={e=>setSection(e.target.value)} placeholder="e.g. MS Word"/></label>
+          <label>answer_index starts at
+            <select value={base} onChange={e=>changeBase(Number(e.target.value))}>
+              <option value={0}>0 (A=0, B=1 …)</option><option value={1}>1 (A=1, B=2 …)</option></select></label>
+          <label>printIndex
+            <select value={mode} onChange={e=>setMode(e.target.value)}>
+              <option value="keep">Keep numbers from Excel</option><option value="start">Renumber from a start value</option>
+              <option value="continue">Continue after existing data</option></select></label>
+          {mode==="start"&&<label style={{flex:"0 1 110px"}}>Start at
+            <input type="number" value={start} onChange={e=>setStart(e.target.value)}/></label>}
+        </div>
+        <div className="bar" style={{marginTop:14,marginBottom:8}}>
+          <button className={source==="excel"?"p":""} onClick={()=>setSource("excel")}>Excel exam</button>
+          <button className={source==="text"?"p":""} onClick={()=>setSource("text")}>Plain text</button>
+          <button className={source==="notebook"?"p":""} onClick={()=>setSource("notebook")}>NotebookLM</button>
+          <button className={source==="import"?"p":""} onClick={()=>setSource("import")}>Import JSON / CSV</button>
+          {source==="import"&&<input type="file" accept=".json,.csv,.txt,application/json,text/csv" onChange={onFile} style={{width:"auto",flex:"1 1 220px"}}/>}
+          {source!=="import"&&<label className="chk"><input type="checkbox" checked={keep} onChange={e=>setKeep(e.target.checked)}/>Keep line breaks inside text</label>}
+          <button onClick={()=>{setSource("excel");setRaw(SAMPLE);setStaged(null);}}>Load sample</button>
+        </div>
+        <h2>{source==="import"?"Paste JSON or CSV (or choose a file above)":source==="notebook"?"Paste NotebookLM questions (A. on its own line, text on the next line, “Answer:B” after each question)":source==="text"?"Paste plain-text questions (blank line between questions; numbers, A)/A./1) markers and an “Answer:” line are all optional)":"Paste Excel exam (2–6 choices per question, answer as letter, number or text)"}</h2>
+        <textarea dir="auto" value={raw} onChange={e=>setRaw(e.target.value)} spellCheck={false}
+          placeholder={source==="import"?"JSON array, or CSV with a header row (printIndex,question,choice_A,…)":source==="notebook"?"Question text…\n\nA.\nFirst choice\n\nB.\nSecond choice\nAnswer:B":source==="text"?"What is …?\nA) first\nB) second\nC) third\nD) fourth\nAnswer: B":"Paste here (Ctrl+V)…"}/>
+        <div className="bar">
+          <button className="p" disabled={!raw.trim()} onClick={()=>parse()}>Parse</button>
+          {stale&&<span className="msg warn" style={{margin:0}}>Input changed since the last parse — press Parse again.</span>}
+        </div>
+      </div>
+
+      {staged&&<div className="card">
+        <h2>Parsed preview — {shown.length} questions</h2>
+        {!shown.length&&<div className="msg warn">No questions detected — each question row must start with its number.</div>}
+        {staged.warns.length>0&&<div className="msg warn">{staged.warns.slice(0,8).join(" · ")}{staged.warns.length>8?` · +${staged.warns.length-8} more`:""}</div>}
+        {shown.length>0&&<>
+          <div style={{marginTop:8}}><Preview rows={shown} cols={colsFor(shown)}/></div>
+          <div className="bar">
+            <button className="p" onClick={()=>commit(false)}>Add to existing data{data.length?` (${data.length} rows)`:""}</button>
+            <button onClick={()=>commit(true)} disabled={!data.length}>Replace existing data</button>
+          </div></>}
+      </div>}
+
+      {note&&<div className="msg ok" style={{marginBottom:12}}>{note}</div>}
+
+      {data.length>0&&<>
+      <div className="card">
+        <div className="bar" style={{marginTop:0,justifyContent:"space-between"}}>
+          <h2 style={{margin:0}}>Combined data — {data.length} questions{secSel?` (showing ${vis.length})`:""}</h2>
+          <div className="bar" style={{margin:0}}>
+            <select value={secSel} onChange={e=>setSec(e.target.value)} style={{width:"auto"}}>
+              <option value="">All sections</option>{sections.map(s=><option key={s} value={s}>{s||"(no section)"}</option>)}</select>
+            <button onClick={()=>{setPractice(p=>p+1);}}>Practice</button>
+            <button onClick={shuffleChoices}>Shuffle choices</button>
+            <button onClick={undo} disabled={!hist.length}>Undo ({hist.length})</button>
+            <button onClick={()=>mutate(()=>[])}>Clear all</button>
+          </div>
+        </div>
+        <div className="bar">
+          {Object.entries(stats.sc).map(([k,v])=><span key={k} className="chip" dir="auto">{k}: {v}</span>)}
+          <span className="mut">|</span>
+          {L.filter(l=>stats.lc[l]).map(l=><span key={l} className="chip">{l}: {stats.lc[l]} ({Math.round(100*stats.lc[l]/stats.n)}%)</span>)}
+        </div>
+        <div style={{marginTop:8}}><DataTable vis={vis} cols={cols} onEdit={edit} onDelete={del} onMove={move} canMove={!secSel} total={data.length}/></div>
+        <div className="msg mut">Click a cell to edit it (Enter or click away to save). Answer text and index update automatically.</div>
+      </div>
+
+      {practice>0&&<Practice key={practice} rows={visRows} onClose={()=>setPractice(0)}/>}
+
+      <div className="card">
+        <h2>Validation — <span className={errs?"bad":"ok"}>{errs} errors</span>, <span className={warnsN?"warn":"ok"}>{warnsN} warnings</span>, <span className="mut">{infos} notes</span></h2>
+        {!val.issues.length&&<div className="msg ok">Looks clean.</div>}
+        {val.issues.length>0&&<ul className="iss">{val.issues.slice(0,30).map((x,k)=>
+          <li key={k} className={x.kind==="err"?"bad":x.kind==="warn"?"warn":"mut"}>{x.n?`Row ${x.n}: `:""}{x.msg}</li>)}
+          {val.issues.length>30&&<li className="mut">…and {val.issues.length-30} more</li>}</ul>}
+        <div className="bar">
+          {val.dupQ.size>0&&<button onClick={()=>{mutate(d=>d.filter((_,i)=>!val.dupQ.has(i)));setNote(`Removed ${val.dupQ.size} duplicate questions.`);}}>Remove {val.dupQ.size} duplicate questions</button>}
+          {val.dupIdx&&<button onClick={()=>mutate(d=>d.map((o,i)=>({...o,printIndex:i+1})))}>Renumber printIndex 1…{data.length}</button>}
+          {val.gap&&<button onClick={()=>mutate(d=>d.map(o=>remap(o,base,x=>x)))}>Close gaps in choices</button>}
+        </div>
+      </div>
+
+      <ExamBuilder data={data} base={base} dl={dl} setNote={setNote}/>
+
+      <div className="card">
+        <h2>Export {secSel?`— section “${secSel}” only`:"— all sections"}</h2>
+        <div className="row" style={{marginBottom:8}}>
+          <label>CSV delimiter
+            <select value={delim} onChange={e=>setDelim(e.target.value)}>
+              <option value=",">Comma ( , )</option><option value=";">Semicolon ( ; )</option><option value={"\t"}>Tab</option></select></label>
+          <label className="chk" style={{flex:"1 1 260px"}}><input type="checkbox" checked={bom} onChange={e=>setBom(e.target.checked)}/>Add UTF-8 BOM (recommended for Arabic in Excel)</label>
+        </div>
+        <textarea dir="auto" readOnly value={csv} onFocus={e=>e.target.select()} style={{minHeight:130}}/>
+        <div className="bar">
+          <button className="p" disabled={dl===null||!csv} onClick={()=>save("csv",csv)}>Export CSV</button>
+          <button className="p" disabled={dl===null||!json} onClick={()=>save("json",json)}>Export JSON</button>
+          <button onClick={()=>copy(csv,"CSV")}>Copy CSV</button>
+          <button onClick={()=>copy(json,"JSON")}>Copy JSON</button>
+        </div>
+        <h2 style={{marginTop:14}}>JSON output</h2>
+        <textarea dir="auto" readOnly value={json} onFocus={e=>e.target.select()} style={{minHeight:130}}/>
+      </div>
+      </>}
+    </div>
+  );
+}
+ReactDOM.createRoot(document.getElementById("root")).render(<App/>);
+</script>
+</body>
+</html>
