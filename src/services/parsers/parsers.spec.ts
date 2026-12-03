@@ -1,7 +1,11 @@
 import { describe, expect, it } from 'vitest'
+import excelMissingAnswer from '@/tests/fixtures/excel-missing-answer.tsv?raw'
 import excelSample from '@/tests/fixtures/excel-sample.tsv?raw'
+import importMissingQuestionCsv from '@/tests/fixtures/import-missing-question.csv?raw'
 import importSample from '@/tests/fixtures/import-sample.json?raw'
+import notebookMissingAnswer from '@/tests/fixtures/notebook-missing-answer.txt?raw'
 import notebookSample from '@/tests/fixtures/notebook-sample.txt?raw'
+import plainMissingAnswer from '@/tests/fixtures/plain-missing-answer.txt?raw'
 import plainSample from '@/tests/fixtures/plain-sample.txt?raw'
 import {
   parseBySource,
@@ -66,5 +70,36 @@ describe('parsers parity baseline', () => {
 
     expect(result.out).toHaveLength(2)
     expect(result.warns).toEqual([])
+  })
+
+  it('reports warnings for excel rows with missing answer and too few choices', () => {
+    const result = parseExcelLikeInput(excelMissingAnswer, options)
+
+    expect(result.out).toHaveLength(1)
+    expect(result.warns.some((warn) => warn.includes('fewer than 2 choices found'))).toBe(true)
+    expect(result.warns.some((warn) => warn.includes('no answer found'))).toBe(true)
+  })
+
+  it('reports warnings for plain text rows with no answer detection', () => {
+    const result = parsePlainTextInput(plainMissingAnswer, options)
+
+    expect(result.out).toHaveLength(1)
+    expect(result.warns.some((warn) => warn.includes('no answer found'))).toBe(true)
+  })
+
+  it('reports import warnings when CSV header lacks question', () => {
+    const result = parseImportInput(importMissingQuestionCsv, { section: 'Fallback', base: 0 })
+
+    expect(result.out).toHaveLength(1)
+    expect(result.warns.some((warn) => warn.includes('No “question” header found'))).toBe(true)
+    expect(result.warns.some((warn) => warn.includes('empty question'))).toBe(true)
+  })
+
+  it('reports notebook warning when no answer can be inferred', () => {
+    const result = parseNotebookInput(notebookMissingAnswer, options)
+
+    expect(result.out).toHaveLength(1)
+    expect(result.out[0].answer_letter).toBe('')
+    expect(result.warns.some((warn) => warn.includes('no answer found'))).toBe(true)
   })
 })

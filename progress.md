@@ -138,6 +138,42 @@ Date: 2026-12-03
 - Step 3 is now connected to real route-level workflows for import/edit and export.
 - Core business logic is no longer isolated from UI shell in these two key routes.
 
+## Iteration 6 - Step 3 And Step 4 Continuation
+Date: 2026-12-03
+
+### Completed
+- Implemented real Practice flow in [src/routes/practice/PracticePage.tsx](src/routes/practice/PracticePage.tsx):
+  - valid-question filtering
+  - randomized question pool
+  - answer checking with immediate feedback
+  - score tracking
+  - retry missed questions
+- Implemented functional Exam Builder workflow in [src/routes/exam-builder/ExamBuilderPage.tsx](src/routes/exam-builder/ExamBuilderPage.tsx):
+  - section-wise question selection
+  - versions generation
+  - random pick toggle
+  - question and choice shuffling
+  - auto-balance of answer letters via transform service
+  - version distribution summary
+  - answer key CSV generation and copy action
+- Expanded parser parity fixtures for warning-path regression coverage:
+  - [src/tests/fixtures/excel-missing-answer.tsv](src/tests/fixtures/excel-missing-answer.tsv)
+  - [src/tests/fixtures/plain-missing-answer.txt](src/tests/fixtures/plain-missing-answer.txt)
+  - [src/tests/fixtures/import-missing-question.csv](src/tests/fixtures/import-missing-question.csv)
+  - [src/tests/fixtures/notebook-missing-answer.txt](src/tests/fixtures/notebook-missing-answer.txt)
+- Expanded parser parity test suite in [src/services/parsers/parsers.spec.ts](src/services/parsers/parsers.spec.ts) with warning assertions.
+- Updated UI styles in [src/index.css](src/index.css) for practice option feedback states.
+
+### Verification
+- Lint passes: npm run lint
+- Tests pass: npm run test (14 tests)
+- Build passes: npm run build
+
+### Outcome
+- Step 3 route integration now includes Import/Edit, Export, Practice, and Exam Builder flows.
+- Step 4 parity work progressed with deterministic warning-focused parser fixtures and tests.
+- Parser suite now covers both success-path and warning-path behavior.
+
 ## Update Rule
 - This file will be updated on each migration iteration with:
   - What changed

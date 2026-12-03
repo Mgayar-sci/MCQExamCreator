@@ -1,0 +1,10 @@
+What is the command to save?
+
+A.
+Ctrl+S
+
+B.
+Ctrl+P
+
+C.
+Ctrl+N

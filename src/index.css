@@ -215,6 +215,23 @@
   .warn-text {
     color: #b06a08;
   }
+
+  .opt {
+    display: block;
+    width: 100%;
+    text-align: left;
+    margin-top: 8px;
+  }
+
+  .opt.right {
+    border-color: #1d7a46;
+    color: #1d7a46;
+  }
+
+  .opt.wrong {
+    border-color: #c62828;
+    color: #c62828;
+  }
   color: var(--text-h);
 }
 
