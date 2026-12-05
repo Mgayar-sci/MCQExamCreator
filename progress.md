@@ -346,3 +346,21 @@ Date: 2026-12-05
 ### Outcome
 - Step 4 fixture matrix now better reflects messy real-world plain-text and CSV imports while preserving current parser behavior.
 - Import-mode delimiter and derived-answer parity confidence is increased.
+
+## Iteration 14 - Step 5 Route Continuity Expansion (Import Commit Roundtrip)
+Date: 2026-12-05
+
+### Completed
+- Expanded app-level route continuity suite in [src/App.navigation.test.tsx](src/App.navigation.test.tsx):
+  - added end-to-end route test that performs real Import/Edit actions (parse plain text + replace dataset)
+  - validates continuity after navigating to Practice and Export
+  - validates returning to Import/Edit preserves committed dataset rows
+
+### Verification
+- Lint passes: npm run lint
+- Tests pass: npm run test -- --run (32 tests)
+- Build passes: npm run build
+
+### Outcome
+- Step 5 continuity confidence now includes post-import navigation roundtrip behavior.
+- Shared dataset persistence is verified through a user-realistic cross-route flow.

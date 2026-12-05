@@ -76,4 +76,39 @@ describe('App route continuity', () => {
     await user.click(screen.getByRole('link', { name: 'Go to Import/Edit' }))
     expect(screen.getByRole('heading', { level: 2, name: 'Import and Edit' })).toBeInTheDocument()
   })
+
+  it('keeps committed dataset after navigating away from Import and Edit and returning', async () => {
+    const user = userEvent.setup()
+    localStorage.removeItem(CURRENT_STORAGE_KEY)
+
+    render(
+      <ExamDataProvider>
+        <MemoryRouter initialEntries={['/import-edit']}>
+          <App />
+        </MemoryRouter>
+      </ExamDataProvider>,
+    )
+
+    await user.selectOptions(screen.getByLabelText('Source mode'), 'text')
+    await user.type(
+      screen.getByLabelText('Raw input'),
+      'Largest planet?\nA) Earth\nB) Jupiter\nC) Mars\nD) Venus\nAnswer: B',
+    )
+    await user.click(screen.getByRole('button', { name: 'Parse' }))
+    await user.click(screen.getByRole('button', { name: 'Replace dataset' }))
+
+    expect(await screen.findByText('Replaced dataset with 1 rows.')).toBeInTheDocument()
+    expect(screen.getByText(/Current dataset \(1\)/)).toBeInTheDocument()
+
+    await user.click(screen.getByRole('link', { name: 'Practice' }))
+    expect(screen.getByText(/1 valid questions are available for practice/)).toBeInTheDocument()
+
+    await user.click(screen.getByRole('link', { name: 'Export' }))
+    expect(screen.getByRole('heading', { level: 2, name: 'Export' })).toBeInTheDocument()
+    expect(screen.getAllByDisplayValue(/Largest planet\?/)).toHaveLength(2)
+
+    await user.click(screen.getByRole('link', { name: 'Import/Edit' }))
+    expect(screen.getByRole('heading', { level: 2, name: 'Import and Edit' })).toBeInTheDocument()
+    expect(screen.getByDisplayValue('Largest planet?')).toBeInTheDocument()
+  })
 })
