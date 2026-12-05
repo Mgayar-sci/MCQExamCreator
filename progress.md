@@ -326,3 +326,23 @@ Date: 2026-12-05
 ### Outcome
 - Step 4 parity confidence increased for plain-text Answer Key fallback semantics.
 - Warning-path behavior for key/choice mismatches is now fixture-backed and regression-protected.
+
+## Iteration 13 - Step 4 Parser Parity Expansion (Noisy Key Lines + Semicolon Import)
+Date: 2026-12-05
+
+### Completed
+- Added parser fixtures for additional malformed-but-common inputs:
+  - [src/tests/fixtures/plain-answer-key-noisy.txt](src/tests/fixtures/plain-answer-key-noisy.txt)
+  - [src/tests/fixtures/import-semicolon-answer-text.csv](src/tests/fixtures/import-semicolon-answer-text.csv)
+- Expanded parser regression suite in [src/services/parsers/parsers.spec.ts](src/services/parsers/parsers.spec.ts):
+  - verifies key extraction still works when `Answer Key` section includes non-key noise lines
+  - verifies semicolon-delimited import parsing and answer-letter derivation from `answer_text` when `answer_letter` is omitted
+
+### Verification
+- Lint passes: npm run lint
+- Tests pass: npm run test -- --run (31 tests)
+- Build passes: npm run build
+
+### Outcome
+- Step 4 fixture matrix now better reflects messy real-world plain-text and CSV imports while preserving current parser behavior.
+- Import-mode delimiter and derived-answer parity confidence is increased.

@@ -2,11 +2,13 @@ import { describe, expect, it } from 'vitest'
 import excelMissingAnswer from '@/tests/fixtures/excel-missing-answer.tsv?raw'
 import excelSample from '@/tests/fixtures/excel-sample.tsv?raw'
 import importMissingQuestionCsv from '@/tests/fixtures/import-missing-question.csv?raw'
+import importSemicolonAnswerTextCsv from '@/tests/fixtures/import-semicolon-answer-text.csv?raw'
 import importSample from '@/tests/fixtures/import-sample.json?raw'
 import notebookMissingAnswer from '@/tests/fixtures/notebook-missing-answer.txt?raw'
 import notebookSample from '@/tests/fixtures/notebook-sample.txt?raw'
 import plainAnswerKey from '@/tests/fixtures/plain-answer-key.txt?raw'
 import plainAnswerKeyMissingChoice from '@/tests/fixtures/plain-answer-key-missing-choice.txt?raw'
+import plainAnswerKeyNoisy from '@/tests/fixtures/plain-answer-key-noisy.txt?raw'
 import plainAnswerKeyQuestionNumber from '@/tests/fixtures/plain-answer-key-question-number.txt?raw'
 import plainArabicAnswer from '@/tests/fixtures/plain-arabic-answer.txt?raw'
 import plainMissingAnswer from '@/tests/fixtures/plain-missing-answer.txt?raw'
@@ -69,6 +71,17 @@ describe('parsers parity baseline', () => {
     expect(result.out[0].section).toBe('Imported')
   })
 
+  it('parses semicolon-delimited import and derives answer from answer_text', () => {
+    const result = parseImportInput(importSemicolonAnswerTextCsv, { section: 'Fallback', base: 0 })
+
+    expect(result.warns).toEqual([])
+    expect(result.out).toHaveLength(1)
+    expect(result.out[0].printIndex).toBe(10)
+    expect(result.out[0].answer_letter).toBe('B')
+    expect(result.out[0].answer_text).toBe('Jupiter')
+    expect(result.out[0].section).toBe('Space')
+  })
+
   it('routes source mode through parseBySource', () => {
     const result = parseBySource('text', plainSample, options)
 
@@ -100,6 +113,15 @@ describe('parsers parity baseline', () => {
     expect(result.out[0].answer_text).toBe('Paris')
     expect(result.out[1].answer_letter).toBe('C')
     expect(result.out[1].answer_text).toBe('4')
+  })
+
+  it('extracts answer key mappings even when key section contains noisy lines', () => {
+    const result = parsePlainTextInput(plainAnswerKeyNoisy, options)
+
+    expect(result.warns).toEqual([])
+    expect(result.out).toHaveLength(2)
+    expect(result.out[0].answer_letter).toBe('B')
+    expect(result.out[1].answer_letter).toBe('C')
   })
 
   it('uses question numbers from answer key mapping when print indices are non-sequential', () => {
