@@ -1,40 +1,10 @@
 import { useMemo, useState } from 'react'
-import { CURRENT_STORAGE_KEY, LEGACY_STORAGE_KEY } from '@/constants/exam'
+import { loadRowsWithLegacyFallback, persistRows } from '@/persistence/storage'
 import { deriveAnswerFields } from '@/services/transform'
-import type { LegacyStorageShape, QuestionRow } from '@/types/exam'
-
-function parseStoredData(raw: string | null): QuestionRow[] {
-  if (!raw) {
-    return []
-  }
-
-  try {
-    const parsed = JSON.parse(raw) as LegacyStorageShape | QuestionRow[]
-    if (Array.isArray(parsed)) {
-      return parsed
-    }
-
-    if (Array.isArray(parsed.data)) {
-      return parsed.data
-    }
-  } catch {
-    return []
-  }
-
-  return []
-}
-
-function loadInitialRows(): QuestionRow[] {
-  const current = parseStoredData(localStorage.getItem(CURRENT_STORAGE_KEY))
-  if (current.length > 0) {
-    return current
-  }
-
-  return parseStoredData(localStorage.getItem(LEGACY_STORAGE_KEY))
-}
+import type { QuestionRow } from '@/types/exam'
 
 export function useExamData() {
-  const [rows, setRows] = useState<QuestionRow[]>(() => loadInitialRows())
+  const [rows, setRows] = useState<QuestionRow[]>(() => loadRowsWithLegacyFallback())
 
   const totalRows = rows.length
   const sections = useMemo(() => {
@@ -42,7 +12,7 @@ export function useExamData() {
   }, [rows])
 
   const persist = (nextRows: QuestionRow[]) => {
-    localStorage.setItem(CURRENT_STORAGE_KEY, JSON.stringify(nextRows))
+    persistRows(nextRows)
   }
 
   const replaceRows = (nextRows: QuestionRow[]) => {

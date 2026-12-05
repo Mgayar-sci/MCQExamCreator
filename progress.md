@@ -247,6 +247,38 @@ Date: 2026-12-03
 - Step 5 routing integration now has explicit guardrails for empty-state entry paths.
 - Cross-route shared-state continuity is now test-covered at application level.
 
+## Iteration 10 - Step 4/5 Hardening (Persistence + Workflow Coverage)
+Date: 2026-12-05
+
+### Completed
+- Added persistence adapter module [src/persistence/storage.ts](src/persistence/storage.ts):
+  - current-key read path
+  - legacy fallback read path
+  - one-step migration write from legacy to current key
+  - unified persist helper
+- Refactored [src/hooks/useExamData.ts](src/hooks/useExamData.ts) to use persistence adapter functions.
+- Added persistence adapter tests in [src/persistence/storage.spec.ts](src/persistence/storage.spec.ts):
+  - current key load
+  - legacy fallback + migration
+  - persist operation
+  - invalid payload behavior
+- Expanded Import/Edit route workflow tests in [src/routes/import-edit/ImportEditPage.test.tsx](src/routes/import-edit/ImportEditPage.test.tsx):
+  - dataset replace flow
+  - delete-row flow
+
+### Verification
+- Lint passes: npm run lint
+- Tests pass: npm run test (25 tests)
+- Build note:
+  - `npm run build` exited with code 130 in this environment.
+  - Direct build commands passed:
+    - `npx tsc -b`
+    - `npx vite build`
+
+### Outcome
+- Step 5 continuity work now includes storage migration behavior with test coverage.
+- Step 4 route workflow coverage now includes append, replace, and delete paths.
+
 ## Update Rule
 - This file will be updated on each migration iteration with:
   - What changed
