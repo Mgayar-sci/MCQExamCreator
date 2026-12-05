@@ -1,5 +1,6 @@
 import { NavLink } from 'react-router-dom'
 import type { ReactNode } from 'react'
+import { useExamDataContext } from '@/hooks/useExamDataContext'
 
 type AppLayoutProps = {
   children: ReactNode
@@ -13,11 +14,16 @@ const links = [
 ]
 
 export function AppLayout({ children }: AppLayoutProps) {
+  const { totalRows, sections } = useExamDataContext()
+
   return (
     <div className="app-shell">
       <header className="app-header">
         <h1>MCQ Exam Creator</h1>
         <p>Migration shell: Vite + React + TypeScript with route boundaries.</p>
+        <p className="app-meta">
+          Dataset: <strong>{totalRows}</strong> questions | Sections: <strong>{sections.length}</strong>
+        </p>
       </header>
       <nav className="app-nav">
         {links.map((link) => (

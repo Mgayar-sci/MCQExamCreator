@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react'
 import { ANSWER_LETTERS } from '@/constants/exam'
+import { EmptyState } from '@/components/common/EmptyState'
 import { useExamDataContext } from '@/hooks/useExamDataContext'
 import { shuffleArray } from '@/services/transform'
 import type { QuestionRow } from '@/types/exam'
@@ -63,9 +64,17 @@ export function PracticePage() {
     <section className="page-card">
       <h2>Practice</h2>
       {totalRows === 0 ? (
-        <p className="page-note">No questions loaded yet. Import data first on the Import/Edit page.</p>
+        <EmptyState
+          title="No questions loaded"
+          message="Import data first to start practice sessions."
+          actionLabel="Go to Import/Edit"
+        />
       ) : valid.length === 0 ? (
-        <p className="page-note">No valid questions for practice yet (needs &gt;=2 choices and a valid answer).</p>
+        <EmptyState
+          title="No valid practice questions"
+          message="Practice requires at least 2 choices and a valid answer letter per question."
+          actionLabel="Fix questions in Import/Edit"
+        />
       ) : pool.length === 0 ? (
         <div className="block-stack">
           <p className="page-note">{valid.length} valid questions are available for practice.</p>

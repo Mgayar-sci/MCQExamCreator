@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react'
 import { ANSWER_LETTERS } from '@/constants/exam'
+import { EmptyState } from '@/components/common/EmptyState'
 import { useExamDataContext } from '@/hooks/useExamDataContext'
 import { balanceAnswerLetters, isLockedChoiceOrder, remapChoices, shuffleArray } from '@/services/transform'
 import type { QuestionRow } from '@/types/exam'
@@ -135,7 +136,11 @@ export function ExamBuilderPage() {
     <section className="page-card">
       <h2>Exam Builder</h2>
       {totalRows === 0 ? (
-        <p className="page-note">No eligible questions yet. Import and validate data before building exams.</p>
+        <EmptyState
+          title="No eligible questions"
+          message="Import and validate data before building exam versions."
+          actionLabel="Go to Import/Edit"
+        />
       ) : (
         <>
           <p className="page-note">Valid questions available: {validRows.length}</p>

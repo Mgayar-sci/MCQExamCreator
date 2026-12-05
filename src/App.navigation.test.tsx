@@ -1,0 +1,52 @@
+import { render, screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { MemoryRouter } from 'react-router-dom'
+import App from '@/App'
+import { CURRENT_STORAGE_KEY } from '@/constants/exam'
+import { ExamDataProvider } from '@/context/ExamDataContext'
+import type { QuestionRow } from '@/types/exam'
+
+const seedRows: QuestionRow[] = [
+  {
+    printIndex: 1,
+    question: 'Capital of France?',
+    choice_A: 'Berlin',
+    choice_B: 'Paris',
+    choice_C: 'Rome',
+    choice_D: 'Madrid',
+    choice_E: '',
+    choice_F: '',
+    answer_letter: 'B',
+    answer_index: 1,
+    answer_text: 'Paris',
+    section: 'Geo',
+  },
+]
+
+describe('App route continuity', () => {
+  beforeEach(() => {
+    localStorage.clear()
+    localStorage.setItem(CURRENT_STORAGE_KEY, JSON.stringify(seedRows))
+  })
+
+  it('keeps shared dataset state when navigating between routes', async () => {
+    const user = userEvent.setup()
+
+    render(
+      <ExamDataProvider>
+        <MemoryRouter initialEntries={['/practice']}>
+          <App />
+        </MemoryRouter>
+      </ExamDataProvider>,
+    )
+
+    expect(screen.getByText(/Dataset:/)).toBeInTheDocument()
+    expect(screen.getByText(/questions \| Sections:/)).toBeInTheDocument()
+    expect(screen.getByText(/1 valid questions are available for practice/)).toBeInTheDocument()
+
+    await user.click(screen.getByRole('link', { name: 'Export' }))
+
+    expect(screen.getByRole('heading', { level: 2, name: 'Export' })).toBeInTheDocument()
+    expect(screen.getAllByDisplayValue(/Capital of France\?/)).toHaveLength(2)
+  })
+})

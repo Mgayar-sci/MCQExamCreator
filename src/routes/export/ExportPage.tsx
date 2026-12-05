@@ -1,4 +1,5 @@
 import { useMemo } from 'react'
+import { EmptyState } from '@/components/common/EmptyState'
 import { useExamDataContext } from '@/hooks/useExamDataContext'
 import { toCsv, toJson } from '@/services/export'
 
@@ -19,6 +20,15 @@ export function ExportPage() {
   return (
     <section className="page-card">
       <h2>Export</h2>
+      {rows.length === 0 && (
+        <EmptyState
+          title="Nothing to export"
+          message="Import or create question data before exporting CSV or JSON."
+          actionLabel="Go to Import/Edit"
+        />
+      )}
+      {rows.length > 0 && (
+        <>
       <p className="page-note">Export uses extracted CSV/JSON services with legacy-compatible column logic.</p>
 
       <h3>CSV</h3>
@@ -36,6 +46,8 @@ export function ExportPage() {
           Copy JSON
         </button>
       </div>
+        </>
+      )}
     </section>
   )
 }

@@ -222,6 +222,31 @@ Date: 2026-12-03
 - Step 4 now covers workflow tests across Import/Edit, Exam Builder, and Practice routes.
 - Regression confidence increased for user-critical route interactions.
 
+## Iteration 9 - Step 4 And Step 5 Continuation
+Date: 2026-12-03
+
+### Completed
+- Added reusable route guard component [src/components/common/EmptyState.tsx](src/components/common/EmptyState.tsx).
+- Applied route-boundary empty-state guards with direct navigation back to Import/Edit:
+  - [src/routes/practice/PracticePage.tsx](src/routes/practice/PracticePage.tsx)
+  - [src/routes/exam-builder/ExamBuilderPage.tsx](src/routes/exam-builder/ExamBuilderPage.tsx)
+  - [src/routes/export/ExportPage.tsx](src/routes/export/ExportPage.tsx)
+- Added cross-route continuity metadata in top shell:
+  - [src/components/layout/AppLayout.tsx](src/components/layout/AppLayout.tsx)
+  - displays dataset and section counts across all route pages
+- Added route-state continuity integration test:
+  - [src/App.navigation.test.tsx](src/App.navigation.test.tsx)
+  - verifies shared dataset continuity when navigating from Practice to Export
+
+### Verification
+- Lint passes: npm run lint
+- Tests pass: npm run test (20 tests)
+- Build passes: npm run build
+
+### Outcome
+- Step 5 routing integration now has explicit guardrails for empty-state entry paths.
+- Cross-route shared-state continuity is now test-covered at application level.
+
 ## Update Rule
 - This file will be updated on each migration iteration with:
   - What changed
