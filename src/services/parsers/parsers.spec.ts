@@ -6,6 +6,8 @@ import importSample from '@/tests/fixtures/import-sample.json?raw'
 import notebookMissingAnswer from '@/tests/fixtures/notebook-missing-answer.txt?raw'
 import notebookSample from '@/tests/fixtures/notebook-sample.txt?raw'
 import plainAnswerKey from '@/tests/fixtures/plain-answer-key.txt?raw'
+import plainAnswerKeyMissingChoice from '@/tests/fixtures/plain-answer-key-missing-choice.txt?raw'
+import plainAnswerKeyQuestionNumber from '@/tests/fixtures/plain-answer-key-question-number.txt?raw'
 import plainArabicAnswer from '@/tests/fixtures/plain-arabic-answer.txt?raw'
 import plainMissingAnswer from '@/tests/fixtures/plain-missing-answer.txt?raw'
 import plainSample from '@/tests/fixtures/plain-sample.txt?raw'
@@ -98,6 +100,24 @@ describe('parsers parity baseline', () => {
     expect(result.out[0].answer_text).toBe('Paris')
     expect(result.out[1].answer_letter).toBe('C')
     expect(result.out[1].answer_text).toBe('4')
+  })
+
+  it('uses question numbers from answer key mapping when print indices are non-sequential', () => {
+    const result = parsePlainTextInput(plainAnswerKeyQuestionNumber, options)
+
+    expect(result.warns).toEqual([])
+    expect(result.out).toHaveLength(1)
+    expect(result.out[0].printIndex).toBe(5)
+    expect(result.out[0].answer_letter).toBe('B')
+    expect(result.out[0].answer_text).toBe('Jupiter')
+  })
+
+  it('reports warning when answer key points to a missing choice', () => {
+    const result = parsePlainTextInput(plainAnswerKeyMissingChoice, options)
+
+    expect(result.out).toHaveLength(1)
+    expect(result.out[0].answer_letter).toBe('D')
+    expect(result.warns.some((warn) => warn.includes('answer D has no choice'))).toBe(true)
   })
 
   it('reports import warnings when CSV header lacks question', () => {

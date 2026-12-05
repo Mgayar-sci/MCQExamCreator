@@ -306,3 +306,23 @@ Date: 2026-12-05
 ### Outcome
 - Step 4 parser parity now explicitly covers answer-key-only plain-text inputs.
 - Step 5 routing coverage now verifies empty-state recovery paths end-to-end across guarded routes.
+
+## Iteration 12 - Step 4 Parser Parity Deepening (Answer-Key Edge Cases)
+Date: 2026-12-05
+
+### Completed
+- Added additional parser fixtures for Answer Key edge cases:
+  - [src/tests/fixtures/plain-answer-key-question-number.txt](src/tests/fixtures/plain-answer-key-question-number.txt)
+  - [src/tests/fixtures/plain-answer-key-missing-choice.txt](src/tests/fixtures/plain-answer-key-missing-choice.txt)
+- Expanded parser regression coverage in [src/services/parsers/parsers.spec.ts](src/services/parsers/parsers.spec.ts):
+  - verifies key-based mapping uses explicit question numbers (for non-sequential print indices)
+  - verifies warning path when key points to an answer letter that has no corresponding choice text
+
+### Verification
+- Lint passes: npm run lint
+- Tests pass: npm run test -- --run (29 tests)
+- Build passes: npm run build
+
+### Outcome
+- Step 4 parity confidence increased for plain-text Answer Key fallback semantics.
+- Warning-path behavior for key/choice mismatches is now fixture-backed and regression-protected.
