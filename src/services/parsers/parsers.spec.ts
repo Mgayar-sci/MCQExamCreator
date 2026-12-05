@@ -5,6 +5,7 @@ import importMissingQuestionCsv from '@/tests/fixtures/import-missing-question.c
 import importSample from '@/tests/fixtures/import-sample.json?raw'
 import notebookMissingAnswer from '@/tests/fixtures/notebook-missing-answer.txt?raw'
 import notebookSample from '@/tests/fixtures/notebook-sample.txt?raw'
+import plainAnswerKey from '@/tests/fixtures/plain-answer-key.txt?raw'
 import plainArabicAnswer from '@/tests/fixtures/plain-arabic-answer.txt?raw'
 import plainMissingAnswer from '@/tests/fixtures/plain-missing-answer.txt?raw'
 import plainSample from '@/tests/fixtures/plain-sample.txt?raw'
@@ -86,6 +87,17 @@ describe('parsers parity baseline', () => {
 
     expect(result.out).toHaveLength(1)
     expect(result.warns.some((warn) => warn.includes('no answer found'))).toBe(true)
+  })
+
+  it('uses answer key mapping when inline answer lines are absent', () => {
+    const result = parsePlainTextInput(plainAnswerKey, options)
+
+    expect(result.warns).toEqual([])
+    expect(result.out).toHaveLength(2)
+    expect(result.out[0].answer_letter).toBe('B')
+    expect(result.out[0].answer_text).toBe('Paris')
+    expect(result.out[1].answer_letter).toBe('C')
+    expect(result.out[1].answer_text).toBe('4')
   })
 
   it('reports import warnings when CSV header lacks question', () => {

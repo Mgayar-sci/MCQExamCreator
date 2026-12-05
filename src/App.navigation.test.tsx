@@ -49,4 +49,31 @@ describe('App route continuity', () => {
     expect(screen.getByRole('heading', { level: 2, name: 'Export' })).toBeInTheDocument()
     expect(screen.getAllByDisplayValue(/Capital of France\?/)).toHaveLength(2)
   })
+
+  it('routes empty-state guard actions back to Import and Edit', async () => {
+    const user = userEvent.setup()
+    localStorage.removeItem(CURRENT_STORAGE_KEY)
+
+    render(
+      <ExamDataProvider>
+        <MemoryRouter initialEntries={['/practice']}>
+          <App />
+        </MemoryRouter>
+      </ExamDataProvider>,
+    )
+
+    expect(screen.getByRole('heading', { level: 3, name: 'No questions loaded' })).toBeInTheDocument()
+    await user.click(screen.getByRole('link', { name: 'Go to Import/Edit' }))
+    expect(screen.getByRole('heading', { level: 2, name: 'Import and Edit' })).toBeInTheDocument()
+
+    await user.click(screen.getByRole('link', { name: 'Exam Builder' }))
+    expect(screen.getByRole('heading', { level: 3, name: 'No eligible questions' })).toBeInTheDocument()
+    await user.click(screen.getByRole('link', { name: 'Go to Import/Edit' }))
+    expect(screen.getByRole('heading', { level: 2, name: 'Import and Edit' })).toBeInTheDocument()
+
+    await user.click(screen.getByRole('link', { name: 'Export' }))
+    expect(screen.getByRole('heading', { level: 3, name: 'Nothing to export' })).toBeInTheDocument()
+    await user.click(screen.getByRole('link', { name: 'Go to Import/Edit' }))
+    expect(screen.getByRole('heading', { level: 2, name: 'Import and Edit' })).toBeInTheDocument()
+  })
 })

@@ -1,0 +1,14 @@
+1) Capital of France?
+A) Berlin
+B) Paris
+C) Rome
+D) Madrid
+
+2) 2 + 2 = ?
+A) 1
+B) 2
+C) 4
+D) 5
+
+Answer Key:
+1-B 2-C

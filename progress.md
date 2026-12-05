@@ -284,3 +284,25 @@ Date: 2026-12-05
   - What changed
   - Verification status
   - Next target
+
+## Iteration 11 - Step 4/5 Coverage Expansion (Answer-Key Parity + Empty-State Navigation)
+Date: 2026-12-05
+
+### Completed
+- Added parser parity fixture for plain-text answer-key fallback:
+  - [src/tests/fixtures/plain-answer-key.txt](src/tests/fixtures/plain-answer-key.txt)
+- Expanded parser regression suite in [src/services/parsers/parsers.spec.ts](src/services/parsers/parsers.spec.ts):
+  - verifies answer-letter derivation from trailing `Answer Key:` map when inline answer lines are absent
+  - asserts derived `answer_text` parity for both questions
+- Expanded app-level route continuity test coverage in [src/App.navigation.test.tsx](src/App.navigation.test.tsx):
+  - verifies empty-state guard actions on Practice, Exam Builder, and Export pages
+  - confirms each guard action link navigates back to Import/Edit correctly
+
+### Verification
+- Lint passes: npm run lint
+- Tests pass: npm run test -- --run (27 tests)
+- Build passes: npm run build
+
+### Outcome
+- Step 4 parser parity now explicitly covers answer-key-only plain-text inputs.
+- Step 5 routing coverage now verifies empty-state recovery paths end-to-end across guarded routes.
