@@ -35,6 +35,7 @@ const options: PrintableBuildOptions = {
     answersPerRow: 20,
     showPerQuestionMark: true,
     showSectionHeadings: true,
+    questionOrderShuffled: false,
     keyMode: 'after',
   },
 }
@@ -47,6 +48,9 @@ describe('printable export', () => {
     expect(html).toContain('Version 1')
     expect(html).toContain('Version 2')
     expect(html).toContain('Correct answers')
+    expect(html).toContain('Answer sheet — write the letter of your answer under the question number')
+    expect(html).toContain('<table class="grid">')
+    expect(html).toContain('<small class="qm">(20 mark)</small>')
     expect(html).toContain('Capital of France?')
   })
 
@@ -57,7 +61,25 @@ describe('printable export', () => {
     })
 
     expect(html).not.toContain('Correct answers')
-    expect(html).toContain('Answer table')
+    expect(html).toContain('Answer sheet — write the letter of your answer under the question number')
+  })
+
+  it('hides per-question mark badge when showPerQuestionMark is disabled', () => {
+    const html = buildPrintableExamHtml([[sampleRow]], {
+      ...options,
+      layout: { ...options.layout, showPerQuestionMark: false },
+    })
+
+    expect(html).not.toContain('class="qm"')
+  })
+
+  it('renders section headings when enabled even if questionOrderShuffled is true', () => {
+    const html = buildPrintableExamHtml([[sampleRow]], {
+      ...options,
+      layout: { ...options.layout, questionOrderShuffled: true, showSectionHeadings: true },
+    })
+
+    expect(html).toContain('<h2 dir="auto">Geo</h2>')
   })
 
   it('builds key csv with stable version, number, and answer mapping', () => {

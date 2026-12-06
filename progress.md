@@ -447,3 +447,62 @@ Date: 2026-12-06
 
 ### Outcome
 - `RESTORE-001` now has an implementation-grade contract checklist that can be executed and verified item-by-item.
+
+## Iteration 19 - RESTORE-001 Legacy Print Contract Parity Pass
+Date: 2026-12-06
+
+### Completed
+- Reworked [src/services/export/printable.ts](src/services/export/printable.ts) to align printable output structure and CSS with legacy contract:
+  - restored legacy-style `@page` sizing/margins and footer page counters
+  - restored header contract (`.top`, `.inst`, `.ver`, `.tag`) and info table layout (`.info`)
+  - restored instruction box/ordered-list semantics (`.box`)
+  - restored answer-sheet grid chunking semantics via legacy-equivalent `grid` structure (including `.e` padding cells)
+  - restored two-column question flow with CSS columns and section heading behavior gating on shuffle state
+  - restored per-question mark computation from total mark and question count in header table
+  - restored answer-key page subtitle/tag composition
+- Updated [src/routes/exam-builder/ExamBuilderPage.tsx](src/routes/exam-builder/ExamBuilderPage.tsx):
+  - passes shuffle state into printable layout options for section-heading parity
+  - aligned default instructions with legacy wording
+  - aligned preview iframe title to legacy naming
+- Updated printable parity tests in [src/services/export/printable.spec.ts](src/services/export/printable.spec.ts).
+- Marked `RESTORE-001` as DONE and checked all 33 parity checklist items in [docs/issue-backlog.md](docs/issue-backlog.md).
+
+### Verification
+- Lint passes: npm run lint
+- Tests pass: npm run test -- --run (36 tests)
+- Build passes: npm run build
+
+### Outcome
+- RESTORE-001 is now implemented as a legacy-contract parity restoration, not only a basic preview feature.
+
+## Iteration 20 - Printable Two-Column Ordering Adjustment
+Date: 2026-12-06
+
+### Completed
+- Updated printable two-column question flow in [src/services/export/printable.ts](src/services/export/printable.ts) to row-wise pairing behavior:
+  - question order now renders as `1 beside 2`, then `3 beside 4`, etc.
+  - replaced CSS columns-based flow with explicit 2-column grid flow for `.qs.two`
+  - ensured section headings span both columns in two-column mode
+
+### Verification
+- Tests pass: npm run test -- --run (36 tests)
+- Build passes: npm run build
+
+### Outcome
+- Two-column printable previews now follow the requested side-by-side numbering order.
+
+## Iteration 21 - Section Heading Toggle Fix In Printable Preview
+Date: 2026-12-06
+
+### Completed
+- Fixed section heading rendering logic in [src/services/export/printable.ts](src/services/export/printable.ts):
+  - headings now render whenever `showSectionHeadings` is enabled (no longer suppressed by shuffle state)
+- Added regression test in [src/services/export/printable.spec.ts](src/services/export/printable.spec.ts):
+  - verifies headings appear when enabled even if `questionOrderShuffled` is true
+
+### Verification
+- Tests pass: npm run test -- --run (38 tests)
+- Build passes: npm run build
+
+### Outcome
+- Section headings toggle is now visibly functional in printable preview output.

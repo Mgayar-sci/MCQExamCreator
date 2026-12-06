@@ -61,7 +61,7 @@ export function ExamBuilderPage() {
     duration: '',
     totalMark: '',
     instructions:
-      'Write your name and ID in the spaces provided.\nChoose the single best answer for each question.\nWrite the letter of your answer in the answer table at the top of the first page.',
+      'Write your name and ID in the spaces provided.\nChoose the single best answer for each question.\nWrite the letter of your answer (A, B, C or D) in the answer table at the top of the first page.\nAnswers written outside the table will not be graded.\nMobile phones and other electronic devices are not allowed.',
   })
   const [layout, setLayout] = useState({
     twoColumn: false,
@@ -132,9 +132,12 @@ export function ExamBuilderPage() {
 
     return buildPrintableExamHtml(generated, {
       metadata: meta,
-      layout,
+      layout: {
+        ...layout,
+        questionOrderShuffled: shuffleQ,
+      },
     })
-  }, [generated, layout, meta])
+  }, [generated, layout, meta, shuffleQ])
 
   const copy = async (value: string) => {
     if (!value) {
@@ -413,7 +416,7 @@ export function ExamBuilderPage() {
 
               <h3>Printable preview</h3>
               <iframe
-                title="Exam printable preview"
+                title="Exam preview"
                 srcDoc={previewHtml}
                 className="preview-frame"
               />

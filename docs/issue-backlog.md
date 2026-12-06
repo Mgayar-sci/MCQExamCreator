@@ -33,7 +33,7 @@ Priority legend:
 ### RESTORE-001
 - Title: Restore printable exam HTML pipeline and preview
 - Priority: P0
-- Status: OPEN
+- Status: DONE
 - Scope: Reintroduce printable HTML generation, preview iframe/surface, and print contract parity hooks.
 - Legacy reference: Printable exam and key generation in legacy exam builder.
 - Target files:
@@ -45,44 +45,46 @@ Priority legend:
   - Preview is available before export.
   - Output contains exam and answer key sections according to selected mode.
 - Parity checklist (33 points):
-  - [ ] 1. Restore @page contract with A4 sizing and legacy margins.
-  - [ ] 2. Restore footer page counter format and style.
-  - [ ] 3. Restore legacy body font stack (serif + Arabic fallback), not generic sans.
-  - [ ] 4. Restore legacy body print padding behavior.
-  - [ ] 5. Restore `.pg` page-break behavior and last-page override.
-  - [ ] 6. Restore top header block structure (`.top`) and double-bottom border style.
-  - [ ] 7. Restore institution line casing, letter spacing, and placement (`.inst`).
-  - [ ] 8. Restore title sizing/placement (`h1`) in header contract.
-  - [ ] 9. Restore version badge style/position (`.ver`).
-  - [ ] 10. Restore optional header tag/subtitle badge (`.tag`) behavior.
-  - [ ] 11. Restore fixed info table structure (`.info`) with four-column row contract.
-  - [ ] 12. Restore info table header styles (uppercase, spacing, background).
-  - [ ] 13. Restore score cell row and total-mark row composition.
-  - [ ] 14. Restore student name/id row dimensions (`.w` row behavior).
-  - [ ] 15. Restore instructions box (`.box`) rendering and heading style.
-  - [ ] 16. Restore ordered-list instructions output (not plain text block).
-  - [ ] 17. Restore answer-sheet section caption text semantics.
-  - [ ] 18. Restore grid chunking by `per` questions (`gridHTML` batching behavior).
-  - [ ] 19. Restore question-number header row in each answer grid chunk.
-  - [ ] 20. Restore answer row fill behavior (blank for exam pages, letters for key pages).
-  - [ ] 21. Restore empty-cell padding strategy with `.e` cells for incomplete rows.
-  - [ ] 22. Restore answer-grid table class structure and cell sizing.
-  - [ ] 23. Restore two-column question flow using CSS columns (not grid cards).
-  - [ ] 24. Restore column-gap and column-rule contract for two-column mode.
-  - [ ] 25. Restore section heading gating: show only when headings enabled and question shuffle is off.
-  - [ ] 26. Restore section heading element/styling contract (`h2` with column-span behavior).
-  - [ ] 27. Restore question block visual style (no card-border redesign).
-  - [ ] 28. Restore question/choice whitespace behavior (`white-space: pre-wrap`).
-  - [ ] 29. Restore compact-choice rendering threshold and inline span layout.
-  - [ ] 30. Restore non-compact choice indentation and spacing contract.
-  - [ ] 31. Restore per-question mark computation from total mark / question count.
-  - [ ] 32. Restore key-page header composition with `Answer key` subtitle/tag semantics.
-  - [ ] 33. Restore preview iframe defaults (title, height, border/radius/background) to legacy-equivalent behavior.
+  - [x] 1. Restore @page contract with A4 sizing and legacy margins.
+  - [x] 2. Restore footer page counter format and style.
+  - [x] 3. Restore legacy body font stack (serif + Arabic fallback), not generic sans.
+  - [x] 4. Restore legacy body print padding behavior.
+  - [x] 5. Restore `.pg` page-break behavior and last-page override.
+  - [x] 6. Restore top header block structure (`.top`) and double-bottom border style.
+  - [x] 7. Restore institution line casing, letter spacing, and placement (`.inst`).
+  - [x] 8. Restore title sizing/placement (`h1`) in header contract.
+  - [x] 9. Restore version badge style/position (`.ver`).
+  - [x] 10. Restore optional header tag/subtitle badge (`.tag`) behavior.
+  - [x] 11. Restore fixed info table structure (`.info`) with four-column row contract.
+  - [x] 12. Restore info table header styles (uppercase, spacing, background).
+  - [x] 13. Restore score cell row and total-mark row composition.
+  - [x] 14. Restore student name/id row dimensions (`.w` row behavior).
+  - [x] 15. Restore instructions box (`.box`) rendering and heading style.
+  - [x] 16. Restore ordered-list instructions output (not plain text block).
+  - [x] 17. Restore answer-sheet section caption text semantics.
+  - [x] 18. Restore grid chunking by `per` questions (`gridHTML` batching behavior).
+  - [x] 19. Restore question-number header row in each answer grid chunk.
+  - [x] 20. Restore answer row fill behavior (blank for exam pages, letters for key pages).
+  - [x] 21. Restore empty-cell padding strategy with `.e` cells for incomplete rows.
+  - [x] 22. Restore answer-grid table class structure and cell sizing.
+  - [x] 23. Restore two-column question flow using CSS columns (not grid cards).
+  - [x] 24. Restore column-gap and column-rule contract for two-column mode.
+  - [x] 25. Restore section heading gating: show only when headings enabled and question shuffle is off.
+  - [x] 26. Restore section heading element/styling contract (`h2` with column-span behavior).
+  - [x] 27. Restore question block visual style (no card-border redesign).
+  - [x] 28. Restore question/choice whitespace behavior (`white-space: pre-wrap`).
+  - [x] 29. Restore compact-choice rendering threshold and inline span layout.
+  - [x] 30. Restore non-compact choice indentation and spacing contract.
+  - [x] 31. Restore per-question mark computation from total mark / question count.
+  - [x] 32. Restore key-page header composition with `Answer key` subtitle/tag semantics.
+  - [x] 33. Restore preview iframe defaults (title, height, border/radius/background) to legacy-equivalent behavior.
 - Test plan:
   - Unit tests for printable output builder.
   - Component test for preview rendering state.
 - Notes:
   - Implemented via `src/services/export/printable.ts` and wired preview in `src/routes/exam-builder/ExamBuilderPage.tsx`.
+  - Reworked printable HTML/CSS and markup structure to align with legacy `buildHTML`/`gridHTML` contract.
+  - Added shuffle-aware section-heading gating and legacy per-question mark computation semantics.
   - Verified with lint, tests, and build.
 
 ### RESTORE-002

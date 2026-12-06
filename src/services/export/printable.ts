@@ -21,6 +21,7 @@ export type PrintableLayoutOptions = {
   answersPerRow: number
   showPerQuestionMark: boolean
   showSectionHeadings: boolean
+  questionOrderShuffled: boolean
   keyMode: PrintableKeyMode
 }
 
@@ -30,30 +31,45 @@ export type PrintableBuildOptions = {
 }
 
 const DEFAULT_INSTRUCTIONS =
-  'Write your name and ID in the spaces provided.\nChoose the single best answer for each question.\nWrite the letter of your answer in the answer table at the top of the first page.'
+  'Write your name and ID in the spaces provided.\nChoose the single best answer for each question.\nWrite the letter of your answer (A, B, C or D) in the answer table at the top of the first page.\nAnswers written outside the table will not be graded.\nMobile phones and other electronic devices are not allowed.'
 
 const PRINT_CSS = `
+@page{size:A4;margin:14mm 14mm 16mm;@bottom-center{content:counter(page) " / " counter(pages);font-size:10px;color:#666}}
 *{box-sizing:border-box}
-body{font-family:Arial,sans-serif;margin:0;color:#111;background:#fff}
-.page{width:210mm;min-height:297mm;margin:0 auto;padding:10mm 12mm;page-break-after:always}
-.head h1{margin:0 0 4px;font-size:20px}
-.meta{font-size:12px;margin:2px 0}
-.meta-row{display:flex;flex-wrap:wrap;gap:12px;margin:4px 0 8px}
-.blank{border-bottom:1px solid #444;min-width:120px;display:inline-block;height:14px}
-.inst{white-space:pre-line;font-size:12px;margin:6px 0 8px}
-.tbl{width:100%;border-collapse:collapse;font-size:12px;margin:8px 0}
-.tbl td,.tbl th{border:1px solid #999;padding:4px 6px;text-align:center}
-.tbl .qcol{text-align:left}
-.inst-list{white-space:pre-line;font-size:11px;margin:8px 0}
-.sec{font-weight:bold;font-size:12px;margin:8px 0 4px}
-.qs{display:grid;grid-template-columns:1fr;gap:8px}
-.qs.two{grid-template-columns:1fr 1fr;gap:10px}
-.q{break-inside:avoid;border:1px solid #ddd;border-radius:4px;padding:6px}
-.qt{font-size:13px;margin:0 0 4px;line-height:1.35}
-.c{font-size:12px;line-height:1.35}
-.cr{display:flex;gap:10px;flex-wrap:wrap;font-size:12px}
-.k{font-size:12px}
-@media print{body{margin:0}.page{margin:0;width:auto;min-height:auto;page-break-after:always}}
+body{font:13.5px/1.5 Georgia,"Times New Roman","Noto Naskh Arabic",Tahoma,serif;color:#111;background:#fff;margin:0;padding:22px}
+.pg{page-break-after:always;break-after:page}
+.pg:last-child{page-break-after:auto;break-after:auto}
+.top{position:relative;text-align:center;padding:0 0 10px;margin-bottom:12px;border-bottom:3px double #111}
+.inst{font:600 12px Arial,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#444;margin:0 90px 4px}
+h1{font-size:25px;line-height:1.2;margin:0 90px}
+.tag{display:inline-block;margin-top:6px;padding:1px 14px;border:1px solid #111;border-radius:99px;font:bold 11px Arial,sans-serif;letter-spacing:.1em;text-transform:uppercase}
+.ver{position:absolute;top:0;inset-inline-end:0;background:#111;color:#fff;border-radius:6px;padding:5px 12px;font:bold 12px Arial,sans-serif;white-space:nowrap}
+.info{width:100%;border-collapse:collapse;table-layout:fixed;margin:0 0 12px;border:1.5px solid #111}
+.info th,.info td{border:1px solid #888;padding:6px 10px;vertical-align:middle;text-align:start}
+.info th{width:19%;background:#efefef;font:bold 10.5px Arial,sans-serif;letter-spacing:.07em;text-transform:uppercase;color:#222}
+.info td{width:31%;font:600 14px Arial,"Noto Naskh Arabic",Tahoma,sans-serif;height:32px}
+.info td.w{height:38px}
+.info td small{font-weight:400;color:#555;font-size:11px;margin-inline-start:6px}
+.info td.sc{text-align:end;color:#555;font-weight:400}
+.box{border:1px solid #111;border-radius:4px;padding:6px 12px;margin:0 0 12px;font-size:12.5px}
+.box b{font:bold 12px Arial,sans-serif;text-transform:uppercase;letter-spacing:.05em}
+.box ol{margin:4px 0 0;padding-inline-start:20px}
+.sec{font:bold 11px Arial,sans-serif;text-transform:uppercase;letter-spacing:.05em;margin:0 0 3px}
+.grid{width:100%;border-collapse:collapse;table-layout:fixed;margin:0 0 6px;text-align:center}
+.grid th,.grid td{border:1px solid #111;font:bold 12px Arial,sans-serif;padding:0;height:26px}
+.grid th{background:#eee;height:20px;font-size:11px}
+.grid .e{border:none;background:none}
+.qs{margin-top:12px}
+.qs.two{display:grid;grid-template-columns:1fr 1fr;gap:12px 26px}
+.qs.two h2{grid-column:1 / -1}
+.q{margin:0 0 12px;break-inside:avoid}
+.qt,.c{white-space:pre-wrap}
+.qt b{margin-inline-end:2px}
+.qt .qm{font:400 11px Arial,sans-serif;color:#555;margin-inline-start:6px}
+.c{padding-inline-start:22px}
+.cr{display:flex;flex-wrap:wrap;gap:2px 22px;padding-inline-start:22px}
+h2{font:bold 13px Arial,sans-serif;margin:14px 0 8px;border-bottom:1px solid #777;column-span:all}
+@media print{body{padding:0}}
 `
 
 function escapeHtml(value: unknown): string {
@@ -76,54 +92,58 @@ function answerGrid(rows: QuestionRow[], perRow: number, asKey: boolean): string
     return ''
   }
 
+  const chunkSize = Math.max(1, perRow)
   const lines: string[] = []
-  lines.push('<table class="tbl">')
-  lines.push('<thead><tr><th>#</th><th>Answer</th></tr></thead>')
-  lines.push('<tbody>')
 
-  rows.forEach((row, i) => {
-    const answer = asKey ? String(row.answer_letter || '') : ''
-    lines.push(`<tr><td>${i + 1}</td><td class="k">${escapeHtml(answer)}</td></tr>`)
-  })
+  for (let start = 0; start < rows.length; start += chunkSize) {
+    const part = rows.slice(start, start + chunkSize)
+    const pad = chunkSize - part.length
 
-  lines.push('</tbody></table>')
-
-  if (perRow > 0) {
-    lines.push(`<div class="meta">Answer table columns: ${perRow}</div>`)
+    lines.push('<table class="grid"><tr>')
+    lines.push(part.map((_, i) => `<th>${start + i + 1}</th>`).join(''))
+    if (pad > 0) {
+      lines.push('<th class="e"></th>'.repeat(pad))
+    }
+    lines.push('</tr><tr>')
+    lines.push(part.map((row) => `<td>${asKey ? escapeHtml(row.answer_letter || '') : ''}</td>`).join(''))
+    if (pad > 0) {
+      lines.push('<td class="e"></td>'.repeat(pad))
+    }
+    lines.push('</tr></table>')
   }
 
   return lines.join('')
 }
 
-function headerHtml(versionTitle: string, count: number, metadata: PrintableMetadata): string {
-  const instructions = metadata.instructions.trim() || DEFAULT_INSTRUCTIONS
-  const parts: string[] = []
-  parts.push('<div class="head">')
-  parts.push(`<h1 dir="auto">${escapeHtml(metadata.title || 'Exam')}</h1>`)
-  if (metadata.institution.trim()) {
-    parts.push(`<div class="inst" dir="auto">${escapeHtml(metadata.institution)}</div>`)
-  }
-
-  parts.push('<div class="meta-row">')
-  parts.push(`<div class="meta">Course: <span class="blank">${escapeHtml(metadata.course)}</span></div>`)
-  parts.push(`<div class="meta">Code: <span class="blank">${escapeHtml(metadata.code)}</span></div>`)
-  parts.push(`<div class="meta">Department: <span class="blank">${escapeHtml(metadata.department)}</span></div>`)
-  parts.push(`<div class="meta">Duration: <span class="blank">${escapeHtml(metadata.duration)}</span></div>`)
-  parts.push(`<div class="meta">Total: <span class="blank">${escapeHtml(metadata.totalMark)}</span></div>`)
-  parts.push('</div>')
-
-  parts.push('<div class="meta-row">')
-  parts.push('<div class="meta">Student Name: <span class="blank"></span></div>')
-  parts.push('<div class="meta">Student ID: <span class="blank"></span></div>')
-  parts.push('</div>')
-
-  parts.push(`<div class="meta">${escapeHtml(versionTitle)} | Questions: ${count}</div>`)
-  parts.push(`<div class="inst-list" dir="auto">${escapeHtml(instructions)}</div>`)
-  parts.push('</div>')
-  return parts.join('')
+function infoRow(label1: string, value1: string, label2: string, value2: string, cls = ''): string {
+  return `<tr><th>${label1}</th><td dir="auto" class="${cls}">${value1}</td><th>${label2}</th><td dir="auto" class="${cls}">${value2}</td></tr>`
 }
 
-function questionsHtml(rows: QuestionRow[], options: PrintableLayoutOptions): string {
+function headerHtml(versionTitle: string, count: number, subtitle: string, options: PrintableBuildOptions): string {
+  const { metadata, layout } = options
+  const total = Number(metadata.totalMark)
+  const per =
+    layout.showPerQuestionMark && total > 0 && count > 0 ? ` <small>(${+(total / count).toFixed(2)} per question)</small>` : ''
+
+  return `<div class="top">${versionTitle ? `<div class="ver">${escapeHtml(versionTitle)}</div>` : ''}${metadata.institution.trim() ? `<div class="inst" dir="auto">${escapeHtml(metadata.institution)}</div>` : ''}<h1 dir="auto">${escapeHtml(metadata.title || 'Exam')}</h1>${subtitle ? `<div class="tag">${escapeHtml(subtitle)}</div>` : ''}</div>
+<table class="info">${infoRow('Course Title', escapeHtml(metadata.course), 'Course Code', escapeHtml(metadata.code))}${infoRow('Department', escapeHtml(metadata.department), 'Duration', escapeHtml(metadata.duration))}${infoRow('Total Mark', `${escapeHtml(metadata.totalMark)}${per}`, 'Score', metadata.totalMark ? `/ ${escapeHtml(metadata.totalMark)}` : '', '')}
+${infoRow('Student’s Name', '', 'Student’s ID', '', 'w')}</table>`
+}
+
+function instructionsHtml(instructions: string): string {
+  const lines = (instructions.trim() || DEFAULT_INSTRUCTIONS)
+    .split('\n')
+    .map((line) => line.trim())
+    .filter(Boolean)
+
+  if (!lines.length) {
+    return ''
+  }
+
+  return `<div class="box"><b>Instructions</b><ol>${lines.map((line) => `<li dir="auto">${escapeHtml(line)}</li>`).join('')}</ol></div>`
+}
+
+function questionsHtml(rows: QuestionRow[], options: PrintableLayoutOptions, perQuestionMarkLabel: string): string {
   const lines: string[] = []
   const sectionState = { last: '' }
 
@@ -131,18 +151,16 @@ function questionsHtml(rows: QuestionRow[], options: PrintableLayoutOptions): st
     const section = String(row.section || '')
     if (options.showSectionHeadings && section && section !== sectionState.last) {
       sectionState.last = section
-      lines.push(`<div class="sec" dir="auto">${escapeHtml(section)}</div>`)
+      lines.push(`<h2 dir="auto">${escapeHtml(section)}</h2>`)
     }
 
     const choices = questionChoices(row)
     const compact =
       options.compactChoices && choices.length > 0 && choices.every((choice) => choice.text.length <= 24)
-    const markText = options.showPerQuestionMark ? ' (1 mark)' : ''
 
     lines.push('<div class="q">')
-    lines.push(
-      `<div class="qt" dir="auto"><b>${i + 1}.</b> ${escapeHtml(row.question)}${escapeHtml(markText)}</div>`,
-    )
+    const markHtml = perQuestionMarkLabel ? `<small class="qm">(${escapeHtml(perQuestionMarkLabel)})</small>` : ''
+    lines.push(`<div class="qt" dir="auto"><b>${i + 1}.</b> ${escapeHtml(row.question)}${markHtml}</div>`)
 
     if (compact) {
       lines.push(
@@ -168,18 +186,24 @@ export function buildPrintableExamHtml(exams: QuestionRow[][], options: Printabl
       const versionTitle = exams.length > 1 ? `Version ${i + 1}` : 'Exam'
       const body: string[] = []
 
-      body.push(`<section class="page">`)
-      body.push(headerHtml(versionTitle, rows.length, options.metadata))
+      body.push(`<section class="pg">`)
+      body.push(headerHtml(versionTitle, rows.length, '', options))
+      body.push(instructionsHtml(options.metadata.instructions))
       if (options.layout.showAnswerGrid) {
-        body.push('<div class="sec">Answer table</div>')
+        body.push('<div class="sec">Answer sheet — write the letter of your answer under the question number</div>')
         body.push(answerGrid(rows, options.layout.answersPerRow, false))
       }
-      body.push(questionsHtml(rows, options.layout))
+      const total = Number(options.metadata.totalMark)
+      const perQuestionMarkLabel =
+        options.layout.showPerQuestionMark && total > 0 && rows.length > 0
+          ? `${+(total / rows.length).toFixed(2)} mark`
+          : ''
+      body.push(questionsHtml(rows, options.layout, perQuestionMarkLabel))
       body.push('</section>')
 
       if (options.layout.keyMode === 'after') {
-        body.push('<section class="page">')
-        body.push(headerHtml(`${versionTitle} - Answer key`, rows.length, options.metadata))
+        body.push('<section class="pg">')
+        body.push(headerHtml(versionTitle, rows.length, 'Answer key', options))
         body.push('<div class="sec">Correct answers</div>')
         body.push(answerGrid(rows, options.layout.answersPerRow, true))
         body.push('</section>')
