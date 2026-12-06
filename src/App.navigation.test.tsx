@@ -111,4 +111,30 @@ describe('App route continuity', () => {
     expect(screen.getByRole('heading', { level: 2, name: 'Import and Edit' })).toBeInTheDocument()
     expect(screen.getByDisplayValue('Largest planet?')).toBeInTheDocument()
   })
+
+  it('keeps edited question text after navigating away and back', async () => {
+    const user = userEvent.setup()
+
+    render(
+      <ExamDataProvider>
+        <MemoryRouter initialEntries={['/import-edit']}>
+          <App />
+        </MemoryRouter>
+      </ExamDataProvider>,
+    )
+
+    const questionInput = screen.getByDisplayValue('Capital of France?')
+    await user.clear(questionInput)
+    await user.type(questionInput, 'Capital city of France?')
+
+    expect(screen.getByDisplayValue('Capital city of France?')).toBeInTheDocument()
+
+    await user.click(screen.getByRole('link', { name: 'Export' }))
+    expect(screen.getByRole('heading', { level: 2, name: 'Export' })).toBeInTheDocument()
+    expect(screen.getAllByDisplayValue(/Capital city of France\?/)).toHaveLength(2)
+
+    await user.click(screen.getByRole('link', { name: 'Import/Edit' }))
+    expect(screen.getByRole('heading', { level: 2, name: 'Import and Edit' })).toBeInTheDocument()
+    expect(screen.getByDisplayValue('Capital city of France?')).toBeInTheDocument()
+  })
 })

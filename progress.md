@@ -364,3 +364,28 @@ Date: 2026-12-05
 ### Outcome
 - Step 5 continuity confidence now includes post-import navigation roundtrip behavior.
 - Shared dataset persistence is verified through a user-realistic cross-route flow.
+
+## Iteration 15 - Step 5/6 Expansion (Edit Persistence + First Playwright Flow)
+Date: 2026-12-06
+
+### Completed
+- Expanded app-level continuity coverage in [src/App.navigation.test.tsx](src/App.navigation.test.tsx):
+  - added edit-mutation persistence test that updates question text in Import/Edit
+  - verifies updated text remains after navigating to Export and back to Import/Edit
+- Introduced Playwright e2e baseline for Step 6:
+  - [playwright.config.ts](playwright.config.ts)
+  - [e2e/parse-commit-export.spec.ts](e2e/parse-commit-export.spec.ts)
+  - covers parse -> commit (replace dataset) -> export parity assertions (CSV + JSON output presence)
+- Isolated unit and e2e runners to avoid cross-runner conflicts:
+  - updated [vitest.config.ts](vitest.config.ts) include/exclude patterns so Vitest only runs `src` tests
+  - added Chromium Playwright project in config
+
+### Verification
+- Unit/component tests pass: npm run test -- --run (33 tests)
+- E2E test passes: npm run test:e2e -- --project=chromium --reporter=line (1 test)
+- Lint passes: npm run lint
+- Build passes: npm run build
+
+### Outcome
+- Step 5 now validates edit-mutation persistence across route navigation.
+- Step 6 has its first executable parity flow with Playwright, establishing end-to-end migration hardening.
