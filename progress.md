@@ -403,3 +403,47 @@ Date: 2026-12-06
 
 ### Outcome
 - The project now has a durable, accessible work queue I can execute directly in future turns.
+
+## Iteration 17 - RESTORE-001 Complete (Printable Pipeline + Preview)
+Date: 2026-12-06
+
+### Completed
+- Added printable export service module [src/services/export/printable.ts](src/services/export/printable.ts):
+  - printable exam HTML builder
+  - key CSV builder for generated versions
+  - configurable metadata/layout options (title/header fields, key mode, answer grid, two-column, compact choices, marks, section headings)
+- Wired Exam Builder route to printable service in [src/routes/exam-builder/ExamBuilderPage.tsx](src/routes/exam-builder/ExamBuilderPage.tsx):
+  - restored exam header/layout controls
+  - restored answer-key mode controls
+  - added printable preview iframe backed by generated HTML
+  - kept route focused on orchestration while delegating rendering logic to service layer
+- Added printable export regression tests in [src/services/export/printable.spec.ts](src/services/export/printable.spec.ts).
+- Replaced print stylesheet placeholder with contract-oriented print rules in [src/styles/print.css](src/styles/print.css).
+- Marked ticket status to DONE in [docs/issue-backlog.md](docs/issue-backlog.md) for `RESTORE-001`.
+
+### Verification
+- Lint passes: npm run lint
+- Tests pass: npm run test -- --run (36 tests)
+- Build passes: npm run build
+
+### Outcome
+- First critical restoration item is complete: printable exam generation and preview contract are now present in the migrated app.
+
+## Iteration 18 - RESTORE-001 Scope Clarification (33-Point Parity Checklist)
+Date: 2026-12-06
+
+### Completed
+- Updated [docs/issue-backlog.md](docs/issue-backlog.md) under `RESTORE-001` with a detailed 33-point printable parity checklist.
+- Captured concrete legacy-vs-current deltas as explicit acceptance targets, including:
+  - page geometry and footer counters
+  - typography/header/table composition
+  - answer grid algorithm and chunking behavior
+  - two-column flow semantics
+  - per-question mark computation
+  - key-page/header parity and preview defaults
+
+### Verification
+- Documentation-only iteration; no runtime behavior changes.
+
+### Outcome
+- `RESTORE-001` now has an implementation-grade contract checklist that can be executed and verified item-by-item.

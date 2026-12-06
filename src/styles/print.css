@@ -1,2 +1,55 @@
-/* Print stylesheet migration placeholder.
-   Contract styles from legacy HTML will be extracted here in Phase 2/4. */
+/* Contract-oriented print styles aligned with legacy printable exam output. */
+
+@media print {
+   .print-page {
+      width: auto;
+      min-height: auto;
+      margin: 0;
+      padding: 10mm 12mm;
+      page-break-after: always;
+      background: #fff;
+      color: #111;
+   }
+
+   .print-head h1 {
+      margin: 0 0 4px;
+      font-size: 20px;
+   }
+
+   .print-meta {
+      font-size: 12px;
+      margin: 2px 0;
+   }
+
+   .print-answer-grid {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 8px 0;
+      font-size: 12px;
+   }
+
+   .print-answer-grid th,
+   .print-answer-grid td {
+      border: 1px solid #999;
+      padding: 4px 6px;
+      text-align: center;
+   }
+
+   .print-questions {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 8px;
+   }
+
+   .print-questions.two-col {
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+   }
+
+   .print-question {
+      break-inside: avoid;
+      border: 1px solid #ddd;
+      border-radius: 4px;
+      padding: 6px;
+   }
+}

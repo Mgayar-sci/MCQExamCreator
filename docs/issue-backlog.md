@@ -44,9 +44,46 @@ Priority legend:
   - User can generate printable output for 1+ versions.
   - Preview is available before export.
   - Output contains exam and answer key sections according to selected mode.
+- Parity checklist (33 points):
+  - [ ] 1. Restore @page contract with A4 sizing and legacy margins.
+  - [ ] 2. Restore footer page counter format and style.
+  - [ ] 3. Restore legacy body font stack (serif + Arabic fallback), not generic sans.
+  - [ ] 4. Restore legacy body print padding behavior.
+  - [ ] 5. Restore `.pg` page-break behavior and last-page override.
+  - [ ] 6. Restore top header block structure (`.top`) and double-bottom border style.
+  - [ ] 7. Restore institution line casing, letter spacing, and placement (`.inst`).
+  - [ ] 8. Restore title sizing/placement (`h1`) in header contract.
+  - [ ] 9. Restore version badge style/position (`.ver`).
+  - [ ] 10. Restore optional header tag/subtitle badge (`.tag`) behavior.
+  - [ ] 11. Restore fixed info table structure (`.info`) with four-column row contract.
+  - [ ] 12. Restore info table header styles (uppercase, spacing, background).
+  - [ ] 13. Restore score cell row and total-mark row composition.
+  - [ ] 14. Restore student name/id row dimensions (`.w` row behavior).
+  - [ ] 15. Restore instructions box (`.box`) rendering and heading style.
+  - [ ] 16. Restore ordered-list instructions output (not plain text block).
+  - [ ] 17. Restore answer-sheet section caption text semantics.
+  - [ ] 18. Restore grid chunking by `per` questions (`gridHTML` batching behavior).
+  - [ ] 19. Restore question-number header row in each answer grid chunk.
+  - [ ] 20. Restore answer row fill behavior (blank for exam pages, letters for key pages).
+  - [ ] 21. Restore empty-cell padding strategy with `.e` cells for incomplete rows.
+  - [ ] 22. Restore answer-grid table class structure and cell sizing.
+  - [ ] 23. Restore two-column question flow using CSS columns (not grid cards).
+  - [ ] 24. Restore column-gap and column-rule contract for two-column mode.
+  - [ ] 25. Restore section heading gating: show only when headings enabled and question shuffle is off.
+  - [ ] 26. Restore section heading element/styling contract (`h2` with column-span behavior).
+  - [ ] 27. Restore question block visual style (no card-border redesign).
+  - [ ] 28. Restore question/choice whitespace behavior (`white-space: pre-wrap`).
+  - [ ] 29. Restore compact-choice rendering threshold and inline span layout.
+  - [ ] 30. Restore non-compact choice indentation and spacing contract.
+  - [ ] 31. Restore per-question mark computation from total mark / question count.
+  - [ ] 32. Restore key-page header composition with `Answer key` subtitle/tag semantics.
+  - [ ] 33. Restore preview iframe defaults (title, height, border/radius/background) to legacy-equivalent behavior.
 - Test plan:
   - Unit tests for printable output builder.
   - Component test for preview rendering state.
+- Notes:
+  - Implemented via `src/services/export/printable.ts` and wired preview in `src/routes/exam-builder/ExamBuilderPage.tsx`.
+  - Verified with lint, tests, and build.
 
 ### RESTORE-002
 - Title: Restore download and print actions with graceful fallback

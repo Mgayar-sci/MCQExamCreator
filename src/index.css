@@ -112,6 +112,14 @@
     overflow: auto;
   }
 
+  .preview-frame {
+    width: 100%;
+    min-height: 640px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: #fff;
+  }
+
   .form-grid {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));

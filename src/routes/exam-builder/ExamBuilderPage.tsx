@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react'
 import { ANSWER_LETTERS } from '@/constants/exam'
 import { EmptyState } from '@/components/common/EmptyState'
 import { useExamDataContext } from '@/hooks/useExamDataContext'
+import { buildExamKeyCsv, buildPrintableExamHtml } from '@/services/export/printable'
 import { balanceAnswerLetters, isLockedChoiceOrder, remapChoices, shuffleArray } from '@/services/transform'
 import type { QuestionRow } from '@/types/exam'
 
@@ -51,6 +52,26 @@ export function ExamBuilderPage() {
   const [shuffleChoices, setShuffleChoices] = useState(true)
   const [autoBalance, setAutoBalance] = useState(false)
   const [generated, setGenerated] = useState<QuestionRow[][]>([])
+  const [meta, setMeta] = useState({
+    institution: '',
+    title: 'Exam',
+    course: '',
+    code: '',
+    department: '',
+    duration: '',
+    totalMark: '',
+    instructions:
+      'Write your name and ID in the spaces provided.\nChoose the single best answer for each question.\nWrite the letter of your answer in the answer table at the top of the first page.',
+  })
+  const [layout, setLayout] = useState({
+    twoColumn: false,
+    compactChoices: true,
+    showAnswerGrid: true,
+    answersPerRow: 20,
+    showPerQuestionMark: true,
+    showSectionHeadings: true,
+    keyMode: 'after' as 'after' | 'none',
+  })
   const [note, setNote] = useState('')
 
   const selectedPerSection = (section: string): number => {
@@ -102,28 +123,18 @@ export function ExamBuilderPage() {
     setNote('Exam versions generated.')
   }
 
-  const keyCsv = useMemo(() => {
+  const keyCsv = useMemo(() => buildExamKeyCsv(generated), [generated])
+
+  const previewHtml = useMemo(() => {
     if (!generated.length) {
       return ''
     }
 
-    const lines = ['version,number,answer_letter,printIndex,section']
-    generated.forEach((exam, versionIndex) => {
-      exam.forEach((row, questionIndex) => {
-        lines.push(
-          [
-            versionIndex + 1,
-            questionIndex + 1,
-            row.answer_letter,
-            row.printIndex,
-            `"${String(row.section || '').replace(/"/g, '""')}"`,
-          ].join(','),
-        )
-      })
+    return buildPrintableExamHtml(generated, {
+      metadata: meta,
+      layout,
     })
-
-    return lines.join('\n')
-  }, [generated])
+  }, [generated, layout, meta])
 
   const copy = async (value: string) => {
     if (!value) {
@@ -181,6 +192,57 @@ export function ExamBuilderPage() {
 
           <div className="form-grid">
             <label>
+              Institution / Faculty
+              <input
+                value={meta.institution}
+                onChange={(event) => setMeta((current) => ({ ...current, institution: event.target.value }))}
+                placeholder="Optional"
+              />
+            </label>
+            <label>
+              Exam title
+              <input
+                value={meta.title}
+                onChange={(event) => setMeta((current) => ({ ...current, title: event.target.value }))}
+              />
+            </label>
+            <label>
+              Course title
+              <input
+                value={meta.course}
+                onChange={(event) => setMeta((current) => ({ ...current, course: event.target.value }))}
+              />
+            </label>
+            <label>
+              Course code
+              <input
+                value={meta.code}
+                onChange={(event) => setMeta((current) => ({ ...current, code: event.target.value }))}
+              />
+            </label>
+            <label>
+              Department
+              <input
+                value={meta.department}
+                onChange={(event) => setMeta((current) => ({ ...current, department: event.target.value }))}
+              />
+            </label>
+            <label>
+              Duration
+              <input
+                value={meta.duration}
+                onChange={(event) => setMeta((current) => ({ ...current, duration: event.target.value }))}
+                placeholder="e.g. 60 minutes"
+              />
+            </label>
+            <label>
+              Total mark
+              <input
+                value={meta.totalMark}
+                onChange={(event) => setMeta((current) => ({ ...current, totalMark: event.target.value }))}
+              />
+            </label>
+            <label>
               Versions
               <input
                 type="number"
@@ -210,7 +272,113 @@ export function ExamBuilderPage() {
               <input type="checkbox" checked={autoBalance} onChange={(event) => setAutoBalance(event.target.checked)} />
               Auto-balance answer letters
             </label>
+            <label>
+              Answer key mode
+              <select
+                value={layout.keyMode}
+                onChange={(event) =>
+                  setLayout((current) => ({
+                    ...current,
+                    keyMode: event.target.value as 'after' | 'none',
+                  }))
+                }
+              >
+                <option value="after">Page after each version</option>
+                <option value="none">No key in printable HTML</option>
+              </select>
+            </label>
+            <label>
+              Answer-table columns
+              <select
+                value={layout.answersPerRow}
+                onChange={(event) =>
+                  setLayout((current) => ({
+                    ...current,
+                    answersPerRow: Number(event.target.value) || 20,
+                  }))
+                }
+              >
+                <option value={10}>10 per row</option>
+                <option value={15}>15 per row</option>
+                <option value={20}>20 per row</option>
+                <option value={25}>25 per row</option>
+              </select>
+            </label>
+            <label className="check-inline">
+              <input
+                type="checkbox"
+                checked={layout.showAnswerGrid}
+                onChange={(event) =>
+                  setLayout((current) => ({
+                    ...current,
+                    showAnswerGrid: event.target.checked,
+                  }))
+                }
+              />
+              Answer table at top
+            </label>
+            <label className="check-inline">
+              <input
+                type="checkbox"
+                checked={layout.twoColumn}
+                onChange={(event) =>
+                  setLayout((current) => ({
+                    ...current,
+                    twoColumn: event.target.checked,
+                  }))
+                }
+              />
+              Two-column questions
+            </label>
+            <label className="check-inline">
+              <input
+                type="checkbox"
+                checked={layout.compactChoices}
+                onChange={(event) =>
+                  setLayout((current) => ({
+                    ...current,
+                    compactChoices: event.target.checked,
+                  }))
+                }
+              />
+              Short choices on one line
+            </label>
+            <label className="check-inline">
+              <input
+                type="checkbox"
+                checked={layout.showPerQuestionMark}
+                onChange={(event) =>
+                  setLayout((current) => ({
+                    ...current,
+                    showPerQuestionMark: event.target.checked,
+                  }))
+                }
+              />
+              Show mark per question
+            </label>
+            <label className="check-inline">
+              <input
+                type="checkbox"
+                checked={layout.showSectionHeadings}
+                onChange={(event) =>
+                  setLayout((current) => ({
+                    ...current,
+                    showSectionHeadings: event.target.checked,
+                  }))
+                }
+              />
+              Section headings
+            </label>
           </div>
+
+          <label>
+            Instructions (one per line)
+            <textarea
+              className="editor-area"
+              value={meta.instructions}
+              onChange={(event) => setMeta((current) => ({ ...current, instructions: event.target.value }))}
+            />
+          </label>
 
           <div className="action-row">
             <button type="button" className="btn-primary" onClick={generate}>
@@ -242,6 +410,13 @@ export function ExamBuilderPage() {
                   Copy key CSV
                 </button>
               </div>
+
+              <h3>Printable preview</h3>
+              <iframe
+                title="Exam printable preview"
+                srcDoc={previewHtml}
+                className="preview-frame"
+              />
             </div>
           )}
         </>
