@@ -506,3 +506,43 @@ Date: 2026-12-06
 
 ### Outcome
 - Section headings toggle is now visibly functional in printable preview output.
+
+## Iteration 22 - Backlog Test Coverage Expansion For Print Preview
+Date: 2026-12-06
+
+### Completed
+- Expanded `RESTORE-001` test plan in [docs/issue-backlog.md](docs/issue-backlog.md) with concrete follow-up validation tasks:
+  - component test for section-heading toggle effect in preview HTML
+  - component test for question mark-toggle badge visibility
+  - component test for row-wise two-column ordering
+  - e2e preview assertions for answer-sheet caption and key-mode behavior
+  - e2e preview assertions for heading/mark toggles
+- Expanded `RESTORE-010` acceptance criteria in [docs/issue-backlog.md](docs/issue-backlog.md) to require at least one exam-builder preview parity e2e spec.
+
+### Verification
+- Documentation-only iteration; no runtime behavior changes.
+
+### Outcome
+- The issue tracker now explicitly captures the missing component/e2e coverage for print-preview parity validation.
+
+## Iteration 23 - RESTORE-001 Test Hardening (Component + E2E Preview Parity)
+Date: 2026-12-06
+
+### Completed
+- Expanded [src/routes/exam-builder/ExamBuilderPage.test.tsx](src/routes/exam-builder/ExamBuilderPage.test.tsx):
+  - added preview regression test for section-heading and question-mark toggle effects
+  - added preview regression test for answer key mode `none` behavior
+- Added Playwright parity flow [e2e/exam-builder-preview.spec.ts](e2e/exam-builder-preview.spec.ts):
+  - validates answer-sheet caption rendering
+  - validates key page inclusion/exclusion by key mode
+  - validates section heading and per-question mark toggle behavior in iframe preview
+- Updated RESTORE-001 ticket notes in [docs/issue-backlog.md](docs/issue-backlog.md) with implemented test coverage details.
+
+### Verification
+- Lint passes: npm run lint
+- Unit/component tests pass: npm run test -- --run (40 tests)
+- E2E tests pass: npm run test:e2e -- --project=chromium --reporter=line (2 tests)
+- Build passes: npm run build
+
+### Outcome
+- RESTORE-001 now has stronger confidence from service, component, and e2e validation layers for print-preview parity behavior.

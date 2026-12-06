@@ -20,6 +20,20 @@ const seedRows: QuestionRow[] = [
     answer_text: 'Paris',
     section: 'Geo',
   },
+  {
+    printIndex: 2,
+    question: '2 + 2 = ?',
+    choice_A: '3',
+    choice_B: '4',
+    choice_C: '5',
+    choice_D: '6',
+    choice_E: '',
+    choice_F: '',
+    answer_letter: 'B',
+    answer_index: 1,
+    answer_text: '4',
+    section: 'Math',
+  },
 ]
 
 describe('ExamBuilderPage workflow', () => {
@@ -59,5 +73,49 @@ describe('ExamBuilderPage workflow', () => {
 
     const keyCsv = screen.getByDisplayValue(/version,number,answer_letter,printIndex,section/) as HTMLTextAreaElement
     expect(keyCsv.value).toContain('2,1,')
+  })
+
+  it('updates preview html when section headings and mark toggles change', async () => {
+    const user = userEvent.setup()
+
+    render(
+      <ExamDataProvider>
+        <ExamBuilderPage />
+      </ExamDataProvider>,
+    )
+
+    const totalMark = screen.getByLabelText('Total mark')
+    await user.clear(totalMark)
+    await user.type(totalMark, '20')
+
+    await user.click(screen.getByRole('button', { name: /Generate exams/ }))
+
+    const preview = await screen.findByTitle('Exam preview') as HTMLIFrameElement
+    expect(preview.srcdoc).toContain('<h2 dir="auto">Geo</h2>')
+    expect(preview.srcdoc).toContain('class="qm"')
+
+    await user.click(screen.getByLabelText('Section headings'))
+    await user.click(screen.getByLabelText('Show mark per question'))
+    await user.click(screen.getByRole('button', { name: /Generate exams/ }))
+
+    const updatedPreview = await screen.findByTitle('Exam preview') as HTMLIFrameElement
+    expect(updatedPreview.srcdoc).not.toContain('<h2 dir="auto">Geo</h2>')
+    expect(updatedPreview.srcdoc).not.toContain('class="qm"')
+  })
+
+  it('removes key page from preview when answer key mode is none', async () => {
+    const user = userEvent.setup()
+
+    render(
+      <ExamDataProvider>
+        <ExamBuilderPage />
+      </ExamDataProvider>,
+    )
+
+    await user.selectOptions(screen.getByLabelText('Answer key mode'), 'none')
+    await user.click(screen.getByRole('button', { name: /Generate exams/ }))
+
+    const preview = await screen.findByTitle('Exam preview') as HTMLIFrameElement
+    expect(preview.srcdoc).not.toContain('Correct answers')
   })
 })

@@ -33,7 +33,7 @@ Priority legend:
 ### RESTORE-001
 - Title: Restore printable exam HTML pipeline and preview
 - Priority: P0
-- Status: DONE
+- Status: OPEN
 - Scope: Reintroduce printable HTML generation, preview iframe/surface, and print contract parity hooks.
 - Legacy reference: Printable exam and key generation in legacy exam builder.
 - Target files:
@@ -81,10 +81,23 @@ Priority legend:
 - Test plan:
   - Unit tests for printable output builder.
   - Component test for preview rendering state.
+  - Component test: toggling `Section headings` updates preview HTML heading output.
+  - Component test: toggling `Show mark per question` updates question-level mark badge visibility.
+  - Component test: two-column mode keeps row-wise pair ordering (`1` beside `2`).
+  - E2E test: exam-builder preview includes answer-sheet caption and key-page behavior by selected key mode.
+  - E2E test: exam-builder preview reflects section-heading and mark toggles before and after generation.
 - Notes:
   - Implemented via `src/services/export/printable.ts` and wired preview in `src/routes/exam-builder/ExamBuilderPage.tsx`.
   - Reworked printable HTML/CSS and markup structure to align with legacy `buildHTML`/`gridHTML` contract.
   - Added shuffle-aware section-heading gating and legacy per-question mark computation semantics.
+  - Added component-level preview parity tests in `src/routes/exam-builder/ExamBuilderPage.test.tsx` for:
+    - section heading toggle behavior
+    - per-question mark toggle behavior
+    - key mode preview behavior
+  - Added Playwright preview parity spec in `e2e/exam-builder-preview.spec.ts` covering:
+    - answer-sheet caption
+    - key-mode inclusion/exclusion
+    - heading and mark toggle effects
   - Verified with lint, tests, and build.
 
 ### RESTORE-002
@@ -211,5 +224,6 @@ Priority legend:
   - e2e/*.spec.ts
 - Acceptance criteria:
   - At least 4 critical workflow e2e specs pass in Chromium.
+  - Includes at least one exam-builder preview parity spec covering heading and mark toggles.
 - Test plan:
   - npm run test:e2e -- --project=chromium
