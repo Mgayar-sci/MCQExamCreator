@@ -389,3 +389,17 @@ Date: 2026-12-06
 ### Outcome
 - Step 5 now validates edit-mutation persistence across route navigation.
 - Step 6 has its first executable parity flow with Playwright, establishing end-to-end migration hardening.
+
+## Iteration 16 - Restoration Planning And Backlog Setup
+Date: 2026-12-06
+
+### Completed
+- Produced impact-ordered restoration plan in [docs/restore-plan.md](docs/restore-plan.md) covering P0/P1/P2 phases.
+- Created implementation-ready ticket backlog in [docs/issue-backlog.md](docs/issue-backlog.md) with IDs, scope, acceptance criteria, and test plans.
+- Aligned ticket ordering to current parity risks: printable contract, validation wiring, export controls, import ergonomics, undo/history, numbering modes, and e2e expansion.
+
+### Verification
+- Documentation-only iteration; no runtime behavior changes.
+
+### Outcome
+- The project now has a durable, accessible work queue I can execute directly in future turns.
