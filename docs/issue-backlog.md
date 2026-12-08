@@ -103,18 +103,28 @@ Priority legend:
 ### RESTORE-002
 - Title: Restore download and print actions with graceful fallback
 - Priority: P0
-- Status: OPEN
-- Scope: Reintroduce download actions and user-facing fallback messages when integration is unavailable.
-- Legacy reference: window.claude download integration and print fallback.
+- Status: DONE
+- Scope: Restore browser download actions and print fallback behavior.
+- Legacy reference: Printable exam and export download actions and print fallback behavior.
 - Target files:
   - src/routes/exam-builder/ExamBuilderPage.tsx
   - src/routes/export/ExportPage.tsx
-  - src/services/export (helpers)
+  - src/services/export/download.ts
 - Acceptance criteria:
-  - Download buttons enabled when integration available.
-  - Fallback copy/notice shown when unavailable.
+  - [x] Download buttons enabled and functional after exam/data generation.
+  - [x] Printable HTML/key CSV browser download actions available.
+  - [x] CSV/JSON export browser download actions available.
+  - [x] Print action invokes iframe print with blocked-print fallback notice.
 - Test plan:
-  - Component tests with mocked availability states.
+  - [x] Utility tests for browser download and filename sanitization.
+  - [x] ExamBuilder component test for Download/Print action availability.
+  - [x] Export component test for CSV/JSON download status.
+  - [x] Existing Playwright suite remains passing.
+- Notes:
+  - Added shared `downloadTextFile` helper in `src/services/export/download.ts`.
+  - Added printable HTML/key CSV download and Print actions to Exam Builder.
+  - Added CSV/JSON download actions to Export page.
+  - Verified with lint, 45 unit/component tests, 2 Playwright tests, and production build.
 
 ### RESTORE-003
 - Title: Wire validation panel and issue summary in Import/Edit

@@ -31,7 +31,7 @@ Acceptance criteria:
 - Restore CSV delimiter selector.
 - Restore UTF-8 BOM toggle for CSV export compatibility.
 - Restore section-only export behavior.
-- Restore direct download integration with graceful fallback to copy.
+- Restore direct browser downloads with graceful copy fallback.
 
 Acceptance criteria:
 - Export page can produce comma/semicolon/tab outputs.

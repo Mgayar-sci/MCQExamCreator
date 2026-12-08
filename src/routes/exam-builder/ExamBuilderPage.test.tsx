@@ -118,4 +118,20 @@ describe('ExamBuilderPage workflow', () => {
     const preview = await screen.findByTitle('Exam preview') as HTMLIFrameElement
     expect(preview.srcdoc).not.toContain('Correct answers')
   })
+
+  it('shows printable download, key download, and print actions after generation', async () => {
+    const user = userEvent.setup()
+
+    render(
+      <ExamDataProvider>
+        <ExamBuilderPage />
+      </ExamDataProvider>,
+    )
+
+    await user.click(screen.getByRole('button', { name: /Generate exams/ }))
+
+    expect(screen.getByRole('button', { name: 'Download printable HTML' })).toBeEnabled()
+    expect(screen.getByRole('button', { name: 'Download key CSV' })).toBeEnabled()
+    expect(screen.getByRole('button', { name: 'Print' })).toBeEnabled()
+  })
 })

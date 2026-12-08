@@ -1,7 +1,8 @@
-import { useMemo, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import { ANSWER_LETTERS } from '@/constants/exam'
 import { EmptyState } from '@/components/common/EmptyState'
 import { useExamDataContext } from '@/hooks/useExamDataContext'
+import { downloadTextFile, safeDownloadFilename } from '@/services/export/download'
 import { buildExamKeyCsv, buildPrintableExamHtml } from '@/services/export/printable'
 import { balanceAnswerLetters, isLockedChoiceOrder, remapChoices, shuffleArray } from '@/services/transform'
 import type { QuestionRow } from '@/types/exam'
@@ -73,6 +74,7 @@ export function ExamBuilderPage() {
     keyMode: 'after' as 'after' | 'none',
   })
   const [note, setNote] = useState('')
+  const previewFrameRef = useRef<HTMLIFrameElement>(null)
 
   const selectedPerSection = (section: string): number => {
     const cap = availableBySection[section] ?? 0
@@ -144,6 +146,49 @@ export function ExamBuilderPage() {
       return
     }
     await navigator.clipboard.writeText(value)
+  }
+
+  const downloadCsv = async () => {
+    if (!keyCsv) {
+      return
+    }
+
+    const filename = `${safeDownloadFilename(meta.code || meta.title)}_key.csv`
+    try {
+      const result = await downloadTextFile(filename, keyCsv, 'text/csv;charset=utf-8')
+      setNote(`${result.message} Key CSV ready.`)
+    } catch {
+      setNote('Download unavailable. Use Copy key CSV instead.')
+    }
+  }
+
+  const downloadPrintable = async () => {
+    if (!previewHtml) {
+      return
+    }
+
+    const filename = `${safeDownloadFilename(meta.code || meta.title)}.html`
+    try {
+      const result = await downloadTextFile(filename, previewHtml, 'text/html;charset=utf-8')
+      setNote(`${result.message} Printable exam ready.`)
+    } catch {
+      setNote('Download unavailable. Use the preview and browser print instead.')
+    }
+  }
+
+  const printPreview = () => {
+    const frameWindow = previewFrameRef.current?.contentWindow
+    if (!frameWindow) {
+      setNote('Printing is unavailable in this view.')
+      return
+    }
+
+    try {
+      frameWindow.focus()
+      frameWindow.print()
+    } catch {
+      setNote('Printing is blocked by the browser. Download the HTML and print it instead.')
+    }
   }
 
   return (
@@ -415,7 +460,19 @@ export function ExamBuilderPage() {
               </div>
 
               <h3>Printable preview</h3>
+              <div className="action-row">
+                <button type="button" className="btn-primary" onClick={downloadPrintable}>
+                  Download printable HTML
+                </button>
+                <button type="button" onClick={downloadCsv}>
+                  Download key CSV
+                </button>
+                <button type="button" onClick={printPreview}>
+                  Print
+                </button>
+              </div>
               <iframe
+                ref={previewFrameRef}
                 title="Exam preview"
                 srcDoc={previewHtml}
                 className="preview-frame"

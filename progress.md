@@ -427,7 +427,7 @@ Date: 2026-12-06
 - Build passes: npm run build
 
 ### Outcome
-- First critical restoration item is complete: printable exam generation and preview contract are now present in the migrated app.
+- First critical restoration item is complete: printable exam generation and preview contract are now in the migrated app.
 
 ## Iteration 18 - RESTORE-001 Scope Clarification (33-Point Parity Checklist)
 Date: 2026-12-06
@@ -546,3 +546,43 @@ Date: 2026-12-06
 
 ### Outcome
 - RESTORE-001 now has stronger confidence from service, component, and e2e validation layers for print-preview parity behavior.
+
+## Iteration 24 - RESTORE-002 Download And Print Restoration
+Date: 2026-12-07
+
+### Completed
+- Added shared browser download helper in [src/services/export/download.ts](src/services/export/download.ts):
+  - standard Blob/browser download behavior
+  - safe filename helper
+- Added download utility tests in [src/services/export/download.spec.ts](src/services/export/download.spec.ts).
+- Restored Exam Builder actions in [src/routes/exam-builder/ExamBuilderPage.tsx](src/routes/exam-builder/ExamBuilderPage.tsx):
+  - download printable HTML
+  - download key CSV
+  - print preview with fallback notice
+- Restored CSV/JSON browser download actions in [src/routes/export/ExportPage.tsx](src/routes/export/ExportPage.tsx).
+- Added Export download component test in [src/routes/export/ExportPage.test.tsx](src/routes/export/ExportPage.test.tsx).
+- Added Exam Builder action availability test coverage in [src/routes/exam-builder/ExamBuilderPage.test.tsx](src/routes/exam-builder/ExamBuilderPage.test.tsx).
+- Marked RESTORE-002 as DONE in [docs/issue-backlog.md](docs/issue-backlog.md).
+
+### Verification
+- Lint passes: npm run lint
+- Unit/component tests pass: npm run test -- --run (45 tests)
+- E2E tests pass: npm run test:e2e -- --project=chromium --reporter=line (2 tests)
+- Build passes: npm run build
+
+### Outcome
+- RESTORE-002 is complete: print and export download paths now use browser Blob downloads.
+
+## Iteration 25 - Removed Claude Hosting Download Dependency
+Date: 2026-12-07
+
+### Completed
+- Removed `window.claude` types and Claude download integration from [src/services/export/download.ts](src/services/export/download.ts).
+- Replaced Claude-specific test coverage with browser Blob download tests in [src/services/export/download.spec.ts](src/services/export/download.spec.ts).
+- Updated restore plan/backlog wording to browser-only download behavior.
+
+### Verification
+- Final lint/test/build run completed successfully.
+
+### Outcome
+- Download support now depends only on standard browser APIs and is suitable for regular Vite hosting.
