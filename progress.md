@@ -586,3 +586,40 @@ Date: 2026-12-07
 
 ### Outcome
 - Download support now depends only on standard browser APIs and is suitable for regular Vite hosting.
+
+## Iteration 26 - Full Exam CSV Download
+Date: 2026-12-08
+
+### Completed
+- Added `buildFullExamCsv` in [src/services/export/printable.ts](src/services/export/printable.ts).
+- Full exam CSV includes version, question number, print index, question text, choices A-F, answer letter/index/text, and section.
+- Added `Download full exam CSV` action alongside key CSV and printable HTML actions in [src/routes/exam-builder/ExamBuilderPage.tsx](src/routes/exam-builder/ExamBuilderPage.tsx).
+- Added unit coverage in [src/services/export/printable.spec.ts](src/services/export/printable.spec.ts).
+- Added component action coverage in [src/routes/exam-builder/ExamBuilderPage.test.tsx](src/routes/exam-builder/ExamBuilderPage.test.tsx).
+
+### Verification
+- Unit/component tests pass: 45 tests.
+- Static diagnostics: no errors in changed files.
+
+### Outcome
+- Generated exam versions can now be downloaded as a complete CSV, separate from the answer-key CSV.
+
+## Iteration 27 - Bottom CSV/JSON Export Panels
+Date: 2026-12-08
+
+### Completed
+- Added answer-key JSON and full-exam JSON builders in [src/services/export/printable.ts](src/services/export/printable.ts).
+- Reordered Exam Builder generated outputs so printable preview appears before export panels.
+- Added two bottom export sections in [src/routes/exam-builder/ExamBuilderPage.tsx](src/routes/exam-builder/ExamBuilderPage.tsx):
+  - Answer key exports: CSV + JSON, with copy/download actions
+  - Full exam exports: CSV + JSON, with copy/download actions
+- Expanded printable export tests for JSON and CSV output in [src/services/export/printable.spec.ts](src/services/export/printable.spec.ts).
+- Expanded component coverage for all four bottom export outputs in [src/routes/exam-builder/ExamBuilderPage.test.tsx](src/routes/exam-builder/ExamBuilderPage.test.tsx).
+
+### Verification
+- Unit/component tests pass: 48 tests.
+- TypeScript build passes: npx tsc -b.
+- Lint passes: npm run lint.
+
+### Outcome
+- Exam Builder now presents generated outputs in far-bottom Answer Key and Full Exam panels with both CSV and JSON formats.

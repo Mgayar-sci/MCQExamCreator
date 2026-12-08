@@ -238,3 +238,103 @@ export function buildExamKeyCsv(exams: QuestionRow[][]): string {
 
   return lines.join('\n')
 }
+
+function escapeExamCsvValue(value: unknown): string {
+  const text = String(value ?? '')
+  return text.includes(',') ||/["\n\r]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text
+}
+
+export function buildFullExamCsv(exams: QuestionRow[][]): string {
+  if (!exams.length) {
+    return ''
+  }
+
+  const hasChoiceE = exams.some((exam) => exam.some((row) => String(row.choice_E || '').trim()))
+  const hasChoiceF = exams.some((exam) => exam.some((row) => String(row.choice_F || '').trim()))
+  const columns = [
+    'version',
+    'number',
+    'printIndex',
+    'question',
+    'choice_A',
+    'choice_B',
+    'choice_C',
+    'choice_D',
+    ...(hasChoiceE ? ['choice_E'] : []),
+    ...(hasChoiceF ? ['choice_F'] : []),
+    'answer_letter',
+    'answer_index',
+    'answer_text',
+    'section',
+  ]
+
+  const lines = [columns.join(',')]
+  exams.forEach((exam, versionIndex) => {
+    exam.forEach((row, questionIndex) => {
+      const values: Record<string, unknown> = {
+        version: versionIndex + 1,
+        number: questionIndex + 1,
+        printIndex: row.printIndex,
+        question: row.question,
+        choice_A: row.choice_A,
+        choice_B: row.choice_B,
+        choice_C: row.choice_C,
+        choice_D: row.choice_D,
+        choice_E: row.choice_E,
+        choice_F: row.choice_F,
+        answer_letter: row.answer_letter,
+        answer_index: row.answer_index,
+        answer_text: row.answer_text,
+        section: row.section,
+      }
+      lines.push(columns.map((column) => escapeExamCsvValue(values[column])).join(','))
+    })
+  })
+
+  return lines.join('\n')
+}
+
+export function buildExamKeyJson(exams: QuestionRow[][]): string {
+  if (!exams.length) {
+    return '[]'
+  }
+
+  const records = exams.flatMap((exam, versionIndex) =>
+    exam.map((row, questionIndex) => ({
+      version: versionIndex + 1,
+      number: questionIndex + 1,
+      answer_letter: row.answer_letter,
+      printIndex: row.printIndex,
+      section: row.section,
+    })),
+  )
+
+  return JSON.stringify(records, null, 2)
+}
+
+export function buildFullExamJson(exams: QuestionRow[][]): string {
+  if (!exams.length) {
+    return '[]'
+  }
+
+  const records = exams.flatMap((exam, versionIndex) =>
+    exam.map((row, questionIndex) => ({
+      version: versionIndex + 1,
+      number: questionIndex + 1,
+      printIndex: row.printIndex,
+      question: row.question,
+      choice_A: row.choice_A,
+      choice_B: row.choice_B,
+      choice_C: row.choice_C,
+      choice_D: row.choice_D,
+      choice_E: row.choice_E,
+      choice_F: row.choice_F,
+      answer_letter: row.answer_letter,
+      answer_index: row.answer_index,
+      answer_text: row.answer_text,
+      section: row.section,
+    })),
+  )
+
+  return JSON.stringify(records, null, 2)
+}

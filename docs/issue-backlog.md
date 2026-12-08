@@ -112,7 +112,7 @@ Priority legend:
   - src/services/export/download.ts
 - Acceptance criteria:
   - [x] Download buttons enabled and functional after exam/data generation.
-  - [x] Printable HTML/key CSV browser download actions available.
+  - [x] Printable HTML/key CSV/full exam CSV browser download actions available.
   - [x] CSV/JSON export browser download actions available.
   - [x] Print action invokes iframe print with blocked-print fallback notice.
 - Test plan:

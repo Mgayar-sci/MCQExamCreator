@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { buildExamKeyCsv, buildPrintableExamHtml, type PrintableBuildOptions } from '@/services/export/printable'
+import { buildExamKeyCsv, buildExamKeyJson, buildFullExamCsv, buildFullExamJson, buildPrintableExamHtml, type PrintableBuildOptions } from '@/services/export/printable'
 import type { QuestionRow } from '@/types/exam'
 
 const sampleRow: QuestionRow = {
@@ -88,5 +88,66 @@ describe('printable export', () => {
     expect(csv).toContain('version,number,answer_letter,printIndex,section')
     expect(csv).toContain('1,1,B,1,"Geo"')
     expect(csv).toContain('2,1,B,1,"Geo"')
+  })
+
+  it('builds full exam csv with versioned questions and choices', () => {
+    const csv = buildFullExamCsv([[sampleRow], [sampleRow]])
+
+    expect(csv).toContain('version,number,printIndex,question,choice_A,choice_B,choice_C,choice_D')
+    expect(csv).toContain('1,1,1,Capital of France?,Berlin,Paris,Rome,Madrid,B,1,Paris,Geo')
+    expect(csv).toContain('2,1,1,Capital of France?,Berlin,Paris,Rome,Madrid,B,1,Paris,Geo')
+  })
+
+  it('builds exam key JSON with stable version, number, and answer mapping', () => {
+    const records = JSON.parse(buildExamKeyJson([[sampleRow], [sampleRow]]))
+
+    expect(records).toHaveLength(2)
+    expect(records[0]).toMatchObject({ version: 1, number: 1, answer_letter: 'B', printIndex: 1, section: 'Geo' })
+    expect(records[1]).toMatchObject({ version: 2, number: 1, answer_letter: 'B', printIndex: 1, section: 'Geo' })
+  })
+
+  it('builds full exam JSON with versioned questions and choices', () => {
+    const records = JSON.parse(buildFullExamJson([[sampleRow], [sampleRow]]))
+
+    expect(records).toHaveLength(2)
+    expect(records[0]).toMatchObject({
+      version: 1,
+      number: 1,
+      printIndex: 1,
+      question: 'Capital of France?',
+      choice_A: 'Berlin',
+      choice_B: 'Paris',
+      choice_C: 'Rome',
+      choice_D: 'Madrid',
+      answer_letter: 'B',
+      answer_index: 1,
+      answer_text: 'Paris',
+      section: 'Geo',
+    })
+    expect(records[1]).toMatchObject({ version: 2, number: 1, answer_letter: 'B', section: 'Geo' })
+  })
+
+  it('builds key and full exam json outputs', () => {
+    const keyJson = JSON.parse(buildExamKeyJson([[sampleRow]]))
+    const fullJson = JSON.parse(buildFullExamJson([[sampleRow]]))
+
+    expect(keyJson).toEqual([
+      {
+        version: 1,
+        number: 1,
+        answer_letter: 'B',
+        printIndex: 1,
+        section: 'Geo',
+      },
+    ])
+    expect(fullJson[0]).toMatchObject({
+      version: 1,
+      number: 1,
+      question: 'Capital of France?',
+      choice_B: 'Paris',
+      answer_letter: 'B',
+      answer_text: 'Paris',
+      section: 'Geo',
+    })
   })
 })

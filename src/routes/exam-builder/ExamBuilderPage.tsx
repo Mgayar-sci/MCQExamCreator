@@ -3,7 +3,7 @@ import { ANSWER_LETTERS } from '@/constants/exam'
 import { EmptyState } from '@/components/common/EmptyState'
 import { useExamDataContext } from '@/hooks/useExamDataContext'
 import { downloadTextFile, safeDownloadFilename } from '@/services/export/download'
-import { buildExamKeyCsv, buildPrintableExamHtml } from '@/services/export/printable'
+import { buildExamKeyCsv, buildExamKeyJson, buildFullExamCsv, buildFullExamJson, buildPrintableExamHtml } from '@/services/export/printable'
 import { balanceAnswerLetters, isLockedChoiceOrder, remapChoices, shuffleArray } from '@/services/transform'
 import type { QuestionRow } from '@/types/exam'
 
@@ -126,6 +126,9 @@ export function ExamBuilderPage() {
   }
 
   const keyCsv = useMemo(() => buildExamKeyCsv(generated), [generated])
+  const keyJson = useMemo(() => buildExamKeyJson(generated), [generated])
+  const fullExamCsv = useMemo(() => buildFullExamCsv(generated), [generated])
+  const fullExamJson = useMemo(() => buildFullExamJson(generated), [generated])
 
   const previewHtml = useMemo(() => {
     if (!generated.length) {
@@ -162,6 +165,20 @@ export function ExamBuilderPage() {
     }
   }
 
+  const downloadKeyJson = async () => {
+    if (!keyJson) {
+      return
+    }
+
+    const filename = `${safeDownloadFilename(meta.code || meta.title)}_key.json`
+    try {
+      const result = await downloadTextFile(filename, keyJson, 'application/json;charset=utf-8')
+      setNote(`${result.message} Key JSON ready.`)
+    } catch {
+      setNote('Download unavailable. Use Copy key JSON instead.')
+    }
+  }
+
   const downloadPrintable = async () => {
     if (!previewHtml) {
       return
@@ -188,6 +205,34 @@ export function ExamBuilderPage() {
       frameWindow.print()
     } catch {
       setNote('Printing is blocked by the browser. Download the HTML and print it instead.')
+    }
+  }
+
+  const downloadFullExamCsv = async () => {
+    if (!fullExamCsv) {
+      return
+    }
+
+    const filename = `${safeDownloadFilename(meta.code || meta.title)}_exam.csv`
+    try {
+      const result = await downloadTextFile(filename, fullExamCsv, 'text/csv;charset=utf-8')
+      setNote(`${result.message} Full exam CSV ready.`)
+    } catch {
+      setNote('Download unavailable. Use the Export page or copy the CSV manually.')
+    }
+  }
+
+  const downloadFullExamJson = async () => {
+    if (!fullExamJson) {
+      return
+    }
+
+    const filename = `${safeDownloadFilename(meta.code || meta.title)}_exam.json`
+    try {
+      const result = await downloadTextFile(filename, fullExamJson, 'application/json;charset=utf-8')
+      setNote(`${result.message} Full exam JSON ready.`)
+    } catch {
+      setNote('Download unavailable. Use Copy full exam JSON instead.')
     }
   }
 
@@ -451,21 +496,10 @@ export function ExamBuilderPage() {
                 )
               })}
 
-              <h3>Answer key CSV</h3>
-              <textarea className="editor-area" value={keyCsv} readOnly />
-              <div className="action-row">
-                <button type="button" className="btn-primary" onClick={() => copy(keyCsv)}>
-                  Copy key CSV
-                </button>
-              </div>
-
               <h3>Printable preview</h3>
               <div className="action-row">
                 <button type="button" className="btn-primary" onClick={downloadPrintable}>
                   Download printable HTML
-                </button>
-                <button type="button" onClick={downloadCsv}>
-                  Download key CSV
                 </button>
                 <button type="button" onClick={printPreview}>
                   Print
@@ -477,6 +511,42 @@ export function ExamBuilderPage() {
                 srcDoc={previewHtml}
                 className="preview-frame"
               />
+
+              <h3>Answer key exports</h3>
+              <label>
+                Answer key CSV
+                <textarea className="editor-area" value={keyCsv} readOnly />
+              </label>
+              <div className="action-row">
+                <button type="button" onClick={() => copy(keyCsv)}>Copy key CSV</button>
+                <button type="button" onClick={downloadCsv}>Download key CSV</button>
+              </div>
+              <label>
+                Answer key JSON
+                <textarea className="editor-area" value={keyJson} readOnly />
+              </label>
+              <div className="action-row">
+                <button type="button" onClick={() => copy(keyJson)}>Copy key JSON</button>
+                <button type="button" onClick={downloadKeyJson}>Download key JSON</button>
+              </div>
+
+              <h3>Full exam exports</h3>
+              <label>
+                Full exam CSV
+                <textarea className="editor-area" value={fullExamCsv} readOnly />
+              </label>
+              <div className="action-row">
+                <button type="button" onClick={() => copy(fullExamCsv)}>Copy full exam CSV</button>
+                <button type="button" onClick={downloadFullExamCsv}>Download full exam CSV</button>
+              </div>
+              <label>
+                Full exam JSON
+                <textarea className="editor-area" value={fullExamJson} readOnly />
+              </label>
+              <div className="action-row">
+                <button type="button" onClick={() => copy(fullExamJson)}>Copy full exam JSON</button>
+                <button type="button" onClick={downloadFullExamJson}>Download full exam JSON</button>
+              </div>
             </div>
           )}
         </>

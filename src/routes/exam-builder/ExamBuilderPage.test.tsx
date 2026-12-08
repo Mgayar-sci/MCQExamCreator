@@ -132,6 +132,14 @@ describe('ExamBuilderPage workflow', () => {
 
     expect(screen.getByRole('button', { name: 'Download printable HTML' })).toBeEnabled()
     expect(screen.getByRole('button', { name: 'Download key CSV' })).toBeEnabled()
+    expect(screen.getByRole('button', { name: 'Download key JSON' })).toBeEnabled()
+    expect(screen.getByRole('button', { name: 'Download full exam CSV' })).toBeEnabled()
+    expect(screen.getByRole('button', { name: 'Download full exam JSON' })).toBeEnabled()
     expect(screen.getByRole('button', { name: 'Print' })).toBeEnabled()
+
+    expect(screen.getByLabelText('Answer key CSV')).toBeInTheDocument()
+    expect(screen.getByLabelText('Answer key JSON')).toBeInTheDocument()
+    expect(screen.getByLabelText('Full exam CSV')).toBeInTheDocument()
+    expect(screen.getByLabelText('Full exam JSON')).toBeInTheDocument()
   })
 })
