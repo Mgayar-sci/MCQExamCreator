@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { buildExamKeyCsv, buildExamKeyJson, buildFullExamCsv, buildFullExamJson, buildPrintableExamHtml, type PrintableBuildOptions } from '@/services/export/printable'
+import { buildExamKeyCsv, buildExamKeyJson, buildFullExamCsv, buildFullExamJson, buildPrintableExamHtml, buildStandaloneAnswerKeyHtml, buildStandaloneExamHtml, type PrintableBuildOptions } from '@/services/export/printable'
 import type { QuestionRow } from '@/types/exam'
 
 const sampleRow: QuestionRow = {
@@ -149,5 +149,16 @@ describe('printable export', () => {
       answer_text: 'Paris',
       section: 'Geo',
     })
+  })
+
+  it('builds standalone version and answer-key HTML documents', () => {
+    const examHtml = buildStandaloneExamHtml([sampleRow], options, 0, 3)
+    const keyHtml = buildStandaloneAnswerKeyHtml([sampleRow], options, 0, 3)
+
+    expect(examHtml).toContain('Version 1')
+    expect(examHtml).not.toContain('Correct answers')
+    expect(keyHtml).toContain('Version 1')
+    expect(keyHtml).toContain('Answer key')
+    expect(keyHtml).toContain('Correct answers')
   })
 })

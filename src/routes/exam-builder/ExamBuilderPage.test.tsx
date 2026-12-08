@@ -119,6 +119,29 @@ describe('ExamBuilderPage workflow', () => {
     expect(preview.srcdoc).not.toContain('Correct answers')
   })
 
+  it('shows separate version and answer-key preview tabs', async () => {
+    const user = userEvent.setup()
+
+    render(
+      <ExamDataProvider>
+        <ExamBuilderPage />
+      </ExamDataProvider>,
+    )
+
+    fireEvent.change(screen.getByLabelText('Versions'), { target: { value: '2' } })
+    await user.click(screen.getByRole('button', { name: /Generate exams/ }))
+
+    expect(screen.getByRole('tab', { name: 'Version 1' })).toBeInTheDocument()
+    expect(screen.getByRole('tab', { name: 'Version 2' })).toBeInTheDocument()
+    expect(screen.getByRole('tab', { name: 'Version 1 — Answer Key' })).toBeInTheDocument()
+    expect(screen.getByRole('tab', { name: 'Version 2 — Answer Key' })).toBeInTheDocument()
+
+    await user.click(screen.getByRole('tab', { name: 'Version 2 — Answer Key' }))
+    const preview = await screen.findByTitle('Exam preview') as HTMLIFrameElement
+    expect(preview.srcdoc).toContain('Answer key')
+    expect(preview.srcdoc).toContain('Correct answers')
+  })
+
   it('shows printable download, key download, and print actions after generation', async () => {
     const user = userEvent.setup()
 

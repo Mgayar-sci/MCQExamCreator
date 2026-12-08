@@ -598,8 +598,9 @@ Date: 2026-12-08
 - Added component action coverage in [src/routes/exam-builder/ExamBuilderPage.test.tsx](src/routes/exam-builder/ExamBuilderPage.test.tsx).
 
 ### Verification
-- Unit/component tests pass: 45 tests.
-- Static diagnostics: no errors in changed files.
+- Unit/component tests pass: 48 tests.
+- TypeScript build passes: npx tsc -b.
+- Lint passes: npm run lint.
 
 ### Outcome
 - Generated exam versions can now be downloaded as a complete CSV, separate from the answer-key CSV.
@@ -623,3 +624,23 @@ Date: 2026-12-08
 
 ### Outcome
 - Exam Builder now presents generated outputs in far-bottom Answer Key and Full Exam panels with both CSV and JSON formats.
+
+## Iteration 29 - Standalone Tabbed Printable Preview
+Date: 2026-12-08
+
+### Completed
+- Added standalone printable document builders in [src/services/export/printable.ts](src/services/export/printable.ts):
+  - one document per exam version
+  - one document per answer key
+- Replaced combined printable preview output with Version/Answer Key tabs in [src/routes/exam-builder/ExamBuilderPage.tsx](src/routes/exam-builder/ExamBuilderPage.tsx).
+- Printable Download and Print actions now use the active standalone tab.
+- Added tab styling in [src/index.css](src/index.css).
+- Added standalone HTML builder and tab switching component coverage.
+
+### Verification
+- Unit/component tests pass: 50 tests.
+- Lint passes: npm run lint.
+- Production build passes: npm run build.
+
+### Outcome
+- Versions and answer keys are previewed and printed independently, avoiding arbitrary page resets between sections.

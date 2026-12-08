@@ -267,3 +267,20 @@ code {
   padding: 4px 8px;
   background: var(--code-bg);
 }
+
+.preview-tabs {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin: 10px 0;
+  }
+
+  .preview-tab {
+    border-radius: 8px;
+  }
+
+  .preview-tab.active {
+    border-color: var(--accent);
+    background: var(--accent);
+    color: var(--accent-contrast);
+  }

@@ -3,7 +3,7 @@ import { ANSWER_LETTERS } from '@/constants/exam'
 import { EmptyState } from '@/components/common/EmptyState'
 import { useExamDataContext } from '@/hooks/useExamDataContext'
 import { downloadTextFile, safeDownloadFilename } from '@/services/export/download'
-import { buildExamKeyCsv, buildExamKeyJson, buildFullExamCsv, buildFullExamJson, buildPrintableExamHtml } from '@/services/export/printable'
+import { buildExamKeyCsv, buildExamKeyJson, buildFullExamCsv, buildFullExamJson, buildStandaloneAnswerKeyHtml, buildStandaloneExamHtml } from '@/services/export/printable'
 import { balanceAnswerLetters, isLockedChoiceOrder, remapChoices, shuffleArray } from '@/services/transform'
 import type { QuestionRow } from '@/types/exam'
 
@@ -74,6 +74,7 @@ export function ExamBuilderPage() {
     keyMode: 'after' as 'after' | 'none',
   })
   const [note, setNote] = useState('')
+  const [activePreview, setActivePreview] = useState('exam-0')
   const previewFrameRef = useRef<HTMLIFrameElement>(null)
 
   const selectedPerSection = (section: string): number => {
@@ -122,6 +123,7 @@ export function ExamBuilderPage() {
     })
 
     setGenerated(versionsOut)
+    setActivePreview('exam-0')
     setNote('Exam versions generated.')
   }
 
@@ -130,19 +132,40 @@ export function ExamBuilderPage() {
   const fullExamCsv = useMemo(() => buildFullExamCsv(generated), [generated])
   const fullExamJson = useMemo(() => buildFullExamJson(generated), [generated])
 
-  const previewHtml = useMemo(() => {
+  const previewTabs = useMemo(() => {
     if (!generated.length) {
-      return ''
+      return []
     }
 
-    return buildPrintableExamHtml(generated, {
+    const options = {
       metadata: meta,
       layout: {
         ...layout,
         questionOrderShuffled: shuffleQ,
       },
-    })
+    }
+
+    const tabs = generated.map((rows, versionIndex) => ({
+      id: `exam-${versionIndex}`,
+      label: `Version ${versionIndex + 1}`,
+      html: buildStandaloneExamHtml(rows, options, versionIndex, generated.length),
+    }))
+
+    if (layout.keyMode === 'after') {
+      generated.forEach((rows, versionIndex) => {
+        tabs.push({
+          id: `key-${versionIndex}`,
+          label: `Version ${versionIndex + 1} — Answer Key`,
+          html: buildStandaloneAnswerKeyHtml(rows, options, versionIndex, generated.length),
+        })
+      })
+    }
+
+    return tabs
   }, [generated, layout, meta, shuffleQ])
+
+  const activePreviewTab = previewTabs.find((tab) => tab.id === activePreview) ?? previewTabs[0]
+  const previewHtml = activePreviewTab?.html ?? ''
 
   const copy = async (value: string) => {
     if (!value) {
@@ -184,7 +207,8 @@ export function ExamBuilderPage() {
       return
     }
 
-    const filename = `${safeDownloadFilename(meta.code || meta.title)}.html`
+    const tabSuffix = safeDownloadFilename(activePreviewTab?.label ?? 'Exam')
+    const filename = `${safeDownloadFilename(meta.code || meta.title)}_${tabSuffix}.html`
     try {
       const result = await downloadTextFile(filename, previewHtml, 'text/html;charset=utf-8')
       setNote(`${result.message} Printable exam ready.`)
@@ -497,6 +521,20 @@ export function ExamBuilderPage() {
               })}
 
               <h3>Printable preview</h3>
+              <div className="preview-tabs" role="tablist" aria-label="Printable preview documents">
+                {previewTabs.map((tab) => (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={tab.id === activePreviewTab?.id}
+                    className={tab.id === activePreviewTab?.id ? 'preview-tab active' : 'preview-tab'}
+                    onClick={() => setActivePreview(tab.id)}
+                  >
+                    {tab.label}
+                  </button>
+                ))}
+              </div>
               <div className="action-row">
                 <button type="button" className="btn-primary" onClick={downloadPrintable}>
                   Download printable HTML

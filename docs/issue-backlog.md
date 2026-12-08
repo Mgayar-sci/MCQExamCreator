@@ -99,6 +99,7 @@ Priority legend:
     - key-mode inclusion/exclusion
     - heading and mark toggle effects
   - Verified with lint, tests, and build.
+  - Standalone tabbed preview now provides separate Version and Answer Key documents.
 
 ### RESTORE-002
 - Title: Restore download and print actions with graceful fallback

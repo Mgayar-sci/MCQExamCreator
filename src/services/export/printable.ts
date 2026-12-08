@@ -338,3 +338,46 @@ export function buildFullExamJson(exams: QuestionRow[][]): string {
 
   return JSON.stringify(records, null, 2)
 }
+
+export function buildStandaloneExamHtml(
+  rows: QuestionRow[],
+  options: PrintableBuildOptions,
+  versionIndex: number,
+  versionCount: number,
+): string {
+  const versionTitle = versionCount > 1 ? `Version ${versionIndex + 1}` : 'Exam'
+  const body: string[] = ['<section class="pg">']
+  body.push(headerHtml(versionTitle, rows.length, '', options))
+  body.push(instructionsHtml(options.metadata.instructions))
+  if (options.layout.showAnswerGrid) {
+    body.push('<div class="sec">Answer sheet — write the letter of your answer under the question number</div>')
+    body.push(answerGrid(rows, options.layout.answersPerRow, false))
+  }
+  const total = Number(options.metadata.totalMark)
+  const perQuestionMarkLabel =
+    options.layout.showPerQuestionMark && total > 0 && rows.length > 0
+      ? `${+(total / rows.length).toFixed(2)} mark`
+      : ''
+  body.push(questionsHtml(rows, options.layout, perQuestionMarkLabel))
+  body.push('</section>')
+
+  return `<!doctype html><html><head><meta charset="utf-8" /><title>${escapeHtml(options.metadata.title || 'Exam')} - ${escapeHtml(versionTitle)}</title><style>${PRINT_CSS}</style></head><body>${body.join('')}</body></html>`
+}
+
+export function buildStandaloneAnswerKeyHtml(
+  rows: QuestionRow[],
+  options: PrintableBuildOptions,
+  versionIndex: number,
+  versionCount: number,
+): string {
+  const versionTitle = versionCount > 1 ? `Version ${versionIndex + 1}` : 'Exam'
+  const body = [
+    '<section class="pg">',
+    headerHtml(versionTitle, rows.length, 'Answer key', options),
+    '<div class="sec">Correct answers</div>',
+    answerGrid(rows, options.layout.answersPerRow, true),
+    '</section>',
+  ]
+
+  return `<!doctype html><html><head><meta charset="utf-8" /><title>${escapeHtml(options.metadata.title || 'Exam')} - ${escapeHtml(versionTitle)} Answer key</title><style>${PRINT_CSS}</style></head><body>${body.join('')}</body></html>`
+}
