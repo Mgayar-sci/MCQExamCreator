@@ -161,4 +161,12 @@ describe('printable export', () => {
     expect(keyHtml).toContain('Answer key')
     expect(keyHtml).toContain('Correct answers')
   })
+
+  it('merges the Score and Total Mark right-side area into one Score cell', () => {
+    const html = buildStandaloneExamHtml([sampleRow], options, 0, 1)
+
+    expect(html).toContain('<th rowspan="2">Score</th><td rowspan="2" dir="auto" class="sc score-big">/20</td>')
+    expect(html).toContain('<tr><th>Course Code</th><td dir="auto">CG101</td></tr>')
+    expect(html).not.toContain('<th>Total Mark</th>')
+  })
 })

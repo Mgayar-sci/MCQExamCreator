@@ -51,6 +51,8 @@ h1{font-size:25px;line-height:1.2;margin:0 90px}
 .info td.w{height:38px}
 .info td small{font-weight:400;color:#555;font-size:11px;margin-inline-start:6px}
 .info td.sc{text-align:end;color:#555;font-weight:400}
+.info th[rowspan="2"]{vertical-align:middle}
+.info td.score-big{height:64px;text-align:right!important;font-size:20px;font-weight:700}
 .box{border:1px solid #111;border-radius:4px;padding:6px 12px;margin:0 0 12px;font-size:12.5px}
 .box b{font:bold 12px Arial,sans-serif;text-transform:uppercase;letter-spacing:.05em}
 .box ol{margin:4px 0 0;padding-inline-start:20px}
@@ -115,19 +117,28 @@ function answerGrid(rows: QuestionRow[], perRow: number, asKey: boolean): string
   return lines.join('')
 }
 
-function infoRow(label1: string, value1: string, label2: string, value2: string, cls = ''): string {
-  return `<tr><th>${label1}</th><td dir="auto" class="${cls}">${value1}</td><th>${label2}</th><td dir="auto" class="${cls}">${value2}</td></tr>`
+function infoRow(
+  label1: string,
+  value1: string,
+  label2: string,
+  value2: string,
+  leftClass = '',
+  rightClass = '',
+): string {
+  return `<tr><th>${label1}</th><td dir="auto" class="${leftClass}">${value1}</td><th>${label2}</th><td dir="auto" class="${rightClass}">${value2}</td></tr>`
 }
 
-function headerHtml(versionTitle: string, count: number, subtitle: string, options: PrintableBuildOptions): string {
-  const { metadata, layout } = options
-  const total = Number(metadata.totalMark)
-  const per =
-    layout.showPerQuestionMark && total > 0 && count > 0 ? ` <small>(${+(total / count).toFixed(2)} per question)</small>` : ''
+function headerHtml(versionTitle: string, subtitle: string, options: PrintableBuildOptions): string {
+  const { metadata } = options
+  const score = metadata.totalMark ? `/${escapeHtml(metadata.totalMark)}` : ''
 
   return `<div class="top">${versionTitle ? `<div class="ver">${escapeHtml(versionTitle)}</div>` : ''}${metadata.institution.trim() ? `<div class="inst" dir="auto">${escapeHtml(metadata.institution)}</div>` : ''}<h1 dir="auto">${escapeHtml(metadata.title || 'Exam')}</h1>${subtitle ? `<div class="tag">${escapeHtml(subtitle)}</div>` : ''}</div>
-<table class="info">${infoRow('Course Title', escapeHtml(metadata.course), 'Course Code', escapeHtml(metadata.code))}${infoRow('Department', escapeHtml(metadata.department), 'Duration', escapeHtml(metadata.duration))}${infoRow('Total Mark', `${escapeHtml(metadata.totalMark)}${per}`, 'Score', metadata.totalMark ? `/ ${escapeHtml(metadata.totalMark)}` : '', '')}
-${infoRow('Student’s Name', '', 'Student’s ID', '', 'w')}</table>`
+<table class="info">
+<tr><th>Course Title</th><td dir="auto">${escapeHtml(metadata.course)}</td><th rowspan="2">Score</th><td rowspan="2" dir="auto" class="sc score-big">${score}</td></tr>
+<tr><th>Course Code</th><td dir="auto">${escapeHtml(metadata.code)}</td></tr>
+${infoRow('Department', escapeHtml(metadata.department), 'Duration', escapeHtml(metadata.duration), '', '')}
+${infoRow('Student’s Name', '', 'Student’s ID', '', 'w', 'w')}
+</table>`
 }
 
 function instructionsHtml(instructions: string): string {
@@ -187,7 +198,7 @@ export function buildPrintableExamHtml(exams: QuestionRow[][], options: Printabl
       const body: string[] = []
 
       body.push(`<section class="pg">`)
-      body.push(headerHtml(versionTitle, rows.length, '', options))
+      body.push(headerHtml(versionTitle, '', options))
       body.push(instructionsHtml(options.metadata.instructions))
       if (options.layout.showAnswerGrid) {
         body.push('<div class="sec">Answer sheet — write the letter of your answer under the question number</div>')
@@ -203,7 +214,7 @@ export function buildPrintableExamHtml(exams: QuestionRow[][], options: Printabl
 
       if (options.layout.keyMode === 'after') {
         body.push('<section class="pg">')
-        body.push(headerHtml(versionTitle, rows.length, 'Answer key', options))
+        body.push(headerHtml(versionTitle, 'Answer key', options))
         body.push('<div class="sec">Correct answers</div>')
         body.push(answerGrid(rows, options.layout.answersPerRow, true))
         body.push('</section>')
@@ -347,7 +358,7 @@ export function buildStandaloneExamHtml(
 ): string {
   const versionTitle = versionCount > 1 ? `Version ${versionIndex + 1}` : 'Exam'
   const body: string[] = ['<section class="pg">']
-  body.push(headerHtml(versionTitle, rows.length, '', options))
+  body.push(headerHtml(versionTitle, '', options))
   body.push(instructionsHtml(options.metadata.instructions))
   if (options.layout.showAnswerGrid) {
     body.push('<div class="sec">Answer sheet — write the letter of your answer under the question number</div>')
@@ -373,7 +384,7 @@ export function buildStandaloneAnswerKeyHtml(
   const versionTitle = versionCount > 1 ? `Version ${versionIndex + 1}` : 'Exam'
   const body = [
     '<section class="pg">',
-    headerHtml(versionTitle, rows.length, 'Answer key', options),
+    headerHtml(versionTitle, 'Answer key', options),
     '<div class="sec">Correct answers</div>',
     answerGrid(rows, options.layout.answersPerRow, true),
     '</section>',

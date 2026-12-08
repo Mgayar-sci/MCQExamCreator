@@ -644,3 +644,22 @@ Date: 2026-12-08
 
 ### Outcome
 - Versions and answer keys are previewed and printed independently, avoiding arbitrary page resets between sections.
+
+## Iteration 30 - Printable Header Score/Total Mark Layout
+Date: 2026-12-08
+
+### Completed
+- Updated [src/services\export\printable.ts](src/services/export/printable.ts) header table so:
+  - `Score` appears on the right side of row 1
+  - `Total Mark` appears on the right side of row 2
+  - left-side course metadata remains in the corresponding left cells
+- Fixed independent left/right table cell classes for header values.
+- Added a header layout regression test in [src/services\export\printable.spec.ts](src/services/export/printable.spec.ts).
+
+### Verification
+- Unit/component tests pass: 51 tests.
+- TypeScript compile passes: npx tsc -b.
+- Lint passes: npm run lint.
+
+### Outcome
+- Printable exam headers now place Score above Total Mark on the right side.
