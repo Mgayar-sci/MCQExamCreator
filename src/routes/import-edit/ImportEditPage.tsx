@@ -1,8 +1,10 @@
 import { useMemo, useState } from 'react'
+import { ANSWER_LETTERS } from '@/constants/exam'
 import { useExamDataContext } from '@/hooks/useExamDataContext'
 import { useImportStage } from '@/hooks/useImportStage'
 import { columnsFor } from '@/services/export'
 import type { ParseSourceMode } from '@/services/parsers'
+import { closeChoiceGaps, removeDuplicateChoices, removeDuplicateQuestions, renumberPrintIndices } from '@/services/transform'
 import { validateRows } from '@/services/validate'
 
 export function ImportEditPage() {
@@ -28,6 +30,8 @@ export function ImportEditPage() {
     }),
     [validation],
   )
+  const choiceGapCount = validation.issues.filter((issue) => issue.msg === 'blank choice before a filled one').length
+  const needsPrintIndexFix = rows.some((row, index) => Number(row.printIndex) !== index + 1)
 
   const parseInput = () => {
     const result = parse(source, raw, {
@@ -70,6 +74,28 @@ export function ImportEditPage() {
 
   const updateQuestion = (index: number, question: string) => {
     updateRow(index, { question }, base)
+  }
+
+  const fixDuplicateQuestions = () => {
+    const removed = validation.dupQ.size
+    replaceRows(removeDuplicateQuestions(rows))
+    setNote('Removed ' + removed + ' duplicate question' + (removed === 1 ? '.' : 's.'))
+  }
+
+  const fixDuplicateChoices = () => {
+    const affectedRows = validation.dupChoices.size
+    replaceRows(removeDuplicateChoices(rows, base))
+    setNote('Removed duplicate choices from ' + affectedRows + ' row' + (affectedRows === 1 ? '.' : 's.'))
+  }
+
+  const fixPrintIndices = () => {
+    replaceRows(renumberPrintIndices(rows))
+    setNote('Renumbered printIndex for ' + rows.length + ' row' + (rows.length === 1 ? '.' : 's.'))
+  }
+
+  const fixChoiceGaps = () => {
+    replaceRows(closeChoiceGaps(rows, base))
+    setNote('Closed choice gaps in ' + choiceGapCount + ' row' + (choiceGapCount === 1 ? '.' : 's.'))
   }
 
   return (
@@ -176,12 +202,16 @@ export function ImportEditPage() {
         {!rows.length ? (
           <p className="page-note">No data loaded yet.</p>
         ) : (
-          <div className="table-wrap">
-            <table>
+          <div className="table-wrap dataset-table-wrap">
+            <table className="dataset-table">
               <thead>
                 <tr>
                   <th>#</th>
+                  <th>printIndex</th>
                   <th>question</th>
+                  {ANSWER_LETTERS.map((letter) => (
+                    <th key={`choice-${letter}`}>choice_{letter}</th>
+                  ))}
                   <th>answer_letter</th>
                   <th>answer_text</th>
                   <th>section</th>
@@ -189,38 +219,59 @@ export function ImportEditPage() {
                 </tr>
               </thead>
               <tbody>
-                {rows.map((row, index) => (
-                  <tr key={`${row.printIndex}-${index}`}>
-                    <td>{index + 1}</td>
-                    <td>
-                      <input
-                        value={row.question}
-                        onChange={(event) => updateQuestion(index, event.target.value)}
-                      />
-                    </td>
-                    <td>
-                      <select
-                        value={row.answer_letter}
-                        onChange={(event) => updateAnswerLetter(index, event.target.value)}
-                      >
-                        <option value="">-</option>
-                        <option value="A">A</option>
-                        <option value="B">B</option>
-                        <option value="C">C</option>
-                        <option value="D">D</option>
-                        <option value="E">E</option>
-                        <option value="F">F</option>
-                      </select>
-                    </td>
-                    <td>{row.answer_text}</td>
-                    <td>{row.section}</td>
-                    <td>
-                      <button type="button" onClick={() => removeRow(index)}>
-                        Delete
-                      </button>
-                    </td>
-                  </tr>
-                ))}
+                {rows.map((row, index) => {
+                  const rowIssues = validation.issues.filter((issue) => issue.row === index + 1)
+                  const rowClass = rowIssues.some((issue) => issue.kind === 'err')
+                    ? 'validation-error'
+                    : rowIssues.some((issue) => issue.kind === 'warn')
+                      ? 'validation-warning'
+                      : undefined
+                  const duplicateChoices = validation.dupChoices.get(index)
+                  const needsRenumber = Number(row.printIndex) !== index + 1
+
+                  return (
+                    <tr className={rowClass} key={`${row.printIndex}-${index}`}>
+                      <td>{index + 1}</td>
+                      <td className={needsRenumber ? 'print-index-needs-renumber' : undefined}>{row.printIndex}</td>
+                      <td>
+                        <input
+                          value={row.question}
+                          onChange={(event) => updateQuestion(index, event.target.value)}
+                        />
+                      </td>
+                      {ANSWER_LETTERS.map((letter) => (
+                        <td
+                          className={duplicateChoices?.has(letter) ? 'duplicate-choice' : undefined}
+                          data-choice-letter={letter}
+                          key={`choice-${letter}`}
+                        >
+                          {row[`choice_${letter}`]}
+                        </td>
+                      ))}
+                      <td>
+                        <select
+                          value={row.answer_letter}
+                          onChange={(event) => updateAnswerLetter(index, event.target.value)}
+                        >
+                          <option value="">-</option>
+                          <option value="A">A</option>
+                          <option value="B">B</option>
+                          <option value="C">C</option>
+                          <option value="D">D</option>
+                          <option value="E">E</option>
+                          <option value="F">F</option>
+                        </select>
+                      </td>
+                      <td>{row.answer_text}</td>
+                      <td>{row.section}</td>
+                      <td>
+                        <button type="button" onClick={() => removeRow(index)}>
+                          Delete
+                        </button>
+                      </td>
+                    </tr>
+                  )
+                })}
               </tbody>
             </table>
           </div>
@@ -233,6 +284,30 @@ export function ImportEditPage() {
         <p className="page-note">
           Errors: {groupedIssues.err.length} | Warnings: {groupedIssues.warn.length} | Notes: {groupedIssues.info.length}
         </p>
+        {(validation.dupQ.size > 0 || validation.dupChoices.size > 0 || needsPrintIndexFix || validation.gap) && (
+          <div className="action-row">
+            {validation.dupQ.size > 0 && (
+              <button type="button" onClick={fixDuplicateQuestions}>
+                Remove duplicate questions ({validation.dupQ.size})
+              </button>
+            )}
+            {validation.dupChoices.size > 0 && (
+              <button type="button" onClick={fixDuplicateChoices}>
+                Remove duplicate choices ({validation.dupChoices.size})
+              </button>
+            )}
+            {needsPrintIndexFix && (
+              <button type="button" onClick={fixPrintIndices}>
+                Renumber printIndex ({rows.length})
+              </button>
+            )}
+            {validation.gap && (
+              <button type="button" onClick={fixChoiceGaps}>
+                Close choice gaps ({choiceGapCount})
+              </button>
+            )}
+          </div>
+        )}
         {validation.issues.length === 0 ? (
           <p className="page-note">No validation issues.</p>
         ) : (

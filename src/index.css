@@ -208,6 +208,39 @@
     font-size: 13px;
   }
 
+  .dataset-table {
+    min-width: 1280px;
+  }
+
+  .dataset-table tr.validation-error > td {
+    background: #fee2e2;
+  }
+
+  .dataset-table tr.validation-warning > td {
+    background: #fef3c7;
+  }
+
+  .dataset-table tr.validation-error input,
+  .dataset-table tr.validation-error select {
+    background: #fff7f7;
+  }
+
+  .dataset-table tr.validation-warning input,
+  .dataset-table tr.validation-warning select {
+    background: #fffbeb;
+  }
+
+  .dataset-table td.duplicate-choice {
+    background: #fde68a;
+    font-weight: 600;
+  }
+
+  .dataset-table td.print-index-needs-renumber {
+    background: #dbeafe;
+    color: #175cd3;
+    font-weight: 700;
+  }
+
   th,
   td {
     border-bottom: 1px solid var(--border);

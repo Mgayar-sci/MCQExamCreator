@@ -689,3 +689,44 @@ Date: 2026-12-08
 
 ### Outcome
 - Import/Edit now surfaces validation issues in the route UI with grouped severity counts and live updates on edit workflows.
+
+## Iteration 32 - RESTORE-004 Validation Auto-Fix Actions
+Date: 2026-12-12
+
+### Completed
+- Added pure transforms in [src/services/transform/index.ts](src/services/transform/index.ts):
+  - remove later duplicate questions while preserving the first occurrence
+  - renumber `printIndex` sequentially from 1
+  - close choice gaps while remapping the correct answer and deriving its index/text
+- Added corresponding actions to [src/routes/import-edit/ImportEditPage.tsx](src/routes/import-edit/ImportEditPage.tsx), shown only when their matching issue is present, with result notes after each action.
+- Renumbering is offered when print indexes are not sequential and resets them from 1.
+- Expanded [src/routes/import-edit/ImportEditPage.test.tsx](src/routes/import-edit/ImportEditPage.test.tsx) to verify each action, persisted result, conditional visibility, and disappearance after correction.
+- Marked `RESTORE-004` as DONE in [docs/issue-backlog.md](docs/issue-backlog.md).
+
+### Verification
+- Full unit/component tests pass: `npm run test -- --run` (53 tests).
+- TypeScript build check passes: `npx tsc -b`.
+- Lint passes: `npm run lint`.
+
+### Outcome
+- Validation findings can now be corrected directly from Import/Edit, with answer semantics preserved when choices are compacted and irrelevant fix buttons kept out of view.
+
+## Iteration 33 - RESTORE-004 Duplicate Choice Cleanup And Visual Diagnostics
+Date: 2026-12-12
+
+### Completed
+- Extended [src/services/validate/index.ts](src/services/validate/index.ts) to report all choice letters participating in normalized duplicate choices.
+- Added `removeDuplicateChoices` in [src/services/transform/index.ts](src/services/transform/index.ts), which keeps the first equivalent choice, compacts the remaining options, and remaps `answer_letter`, `answer_index`, and `answer_text`.
+- Added a conditional duplicate-choice fix action to [src/routes/import-edit/ImportEditPage.tsx](src/routes/import-edit/ImportEditPage.tsx).
+- Expanded the current dataset table to show `printIndex` and choices A-F.
+- Added red error-row styling, yellow warning-row styling and duplicate-choice cell highlighting, and blue highlighting for print indexes requiring renumbering. Missing-answer errors use the red error-row treatment.
+- Added validation and transform service coverage plus Import/Edit workflow tests for fix behavior, answer preservation, conditional action visibility, and table highlighting.
+- Updated [docs/issue-backlog.md](docs/issue-backlog.md) to mark all current RESTORE-004 criteria complete.
+
+### Verification
+- Full unit/component tests pass: `npm run test -- --run` (57 tests across 12 files).
+- TypeScript build check passes: `npx tsc -b`.
+- Lint passes: `npm run lint`.
+
+### Outcome
+- RESTORE-004 now includes duplicate-choice correction and clear row/cell-level validation cues in addition to the original auto-fixes.

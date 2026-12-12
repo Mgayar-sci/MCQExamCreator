@@ -41,4 +41,17 @@ describe('validateRows', () => {
     expect(result.dupQ.has(1)).toBe(true)
     expect(result.issues.some((issue) => issue.msg.includes('answer B points to a blank choice'))).toBe(true)
   })
+
+  it('identifies each choice participating in a normalized duplicate', () => {
+    const duplicateChoices: QuestionRow = {
+      ...baseRow,
+      choice_C: ' two ',
+      answer_letter: 'C',
+    }
+
+    const result = validateRows([duplicateChoices])
+
+    expect(result.dupChoices.get(0)).toEqual(new Set(['B', 'C']))
+    expect(result.issues.some((issue) => issue.msg === 'duplicate choices')).toBe(true)
+  })
 })

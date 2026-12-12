@@ -60,6 +60,10 @@ describe('ImportEditPage workflow', () => {
     )
 
     expect(screen.getByDisplayValue('Seed row should disappear')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /Remove duplicate questions/ })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /Remove duplicate choices/ })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /Renumber printIndex/ })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /Close choice gaps/ })).not.toBeInTheDocument()
 
     await user.selectOptions(screen.getByLabelText('Source mode'), 'text')
     await user.type(screen.getByLabelText('Raw input'), plainSample)
@@ -136,5 +140,165 @@ describe('ImportEditPage workflow', () => {
     expect(screen.getByText('Errors: 0 | Warnings: 0 | Notes: 2')).toBeInTheDocument()
     expect(screen.queryByText('Row 2: no valid answer letter')).not.toBeInTheDocument()
     expect(screen.queryByText('Row 2: same question as row 1')).not.toBeInTheDocument()
+  })
+
+  it('applies duplicate removal, printIndex renumbering, and choice-gap fixes', async () => {
+    const fixRows: QuestionRow[] = [
+      {
+        printIndex: 8,
+        question: 'Keep this question',
+        choice_A: 'First choice',
+        choice_B: '',
+        choice_C: 'Correct choice',
+        choice_D: 'Last choice',
+        choice_E: '',
+        choice_F: '',
+        answer_letter: 'C',
+        answer_index: 2,
+        answer_text: 'Correct choice',
+        section: 'S1',
+      },
+      {
+        printIndex: 8,
+        question: 'Keep this question',
+        choice_A: 'Other A',
+        choice_B: 'Other B',
+        choice_C: 'Other C',
+        choice_D: 'Other D',
+        choice_E: '',
+        choice_F: '',
+        answer_letter: 'A',
+        answer_index: 0,
+        answer_text: 'Other A',
+        section: 'S1',
+      },
+      {
+        printIndex: 20,
+        question: 'Another question',
+        choice_A: 'A choice',
+        choice_B: 'B choice',
+        choice_C: 'C choice',
+        choice_D: 'D choice',
+        choice_E: '',
+        choice_F: '',
+        answer_letter: 'B',
+        answer_index: 1,
+        answer_text: 'B choice',
+        section: 'S2',
+      },
+    ]
+    localStorage.setItem(CURRENT_STORAGE_KEY, JSON.stringify(fixRows))
+
+    const user = userEvent.setup()
+    render(
+      <ExamDataProvider>
+        <ImportEditPage />
+      </ExamDataProvider>,
+    )
+
+    expect(screen.getAllByText('8', { selector: 'td' })[0]).toHaveClass('print-index-needs-renumber')
+    await user.click(screen.getByRole('button', { name: 'Renumber printIndex (3)' }))
+    expect(screen.getByText('Renumbered printIndex for 3 rows.')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /Renumber printIndex/ })).not.toBeInTheDocument()
+    expect(JSON.parse(localStorage.getItem(CURRENT_STORAGE_KEY) || '[]').map((row: QuestionRow) => row.printIndex)).toEqual([
+      1, 2, 3,
+    ])
+
+    await user.click(screen.getByRole('button', { name: 'Remove duplicate questions (1)' }))
+    expect(screen.getByText('Removed 1 duplicate question.')).toBeInTheDocument()
+    expect(screen.getByText('Current dataset (2)')).toBeInTheDocument()
+    expect(screen.getByDisplayValue('Keep this question')).toBeInTheDocument()
+    expect(screen.queryByDisplayValue('Another question')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Renumber printIndex (2)' })).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Renumber printIndex (2)' }))
+    expect(screen.getByText('Renumbered printIndex for 2 rows.')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /Renumber printIndex/ })).not.toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Close choice gaps (1)' }))
+    expect(screen.getByText('Closed choice gaps in 1 row.')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /Close choice gaps/ })).not.toBeInTheDocument()
+    const savedRows = JSON.parse(localStorage.getItem(CURRENT_STORAGE_KEY) || '[]') as QuestionRow[]
+    expect(savedRows[0]).toMatchObject({
+      choice_A: 'First choice',
+      choice_B: 'Correct choice',
+      choice_C: 'Last choice',
+      choice_D: '',
+      answer_letter: 'B',
+      answer_index: 1,
+      answer_text: 'Correct choice',
+    })
+  })
+
+  it('highlights validation rows and removes duplicate choices while preserving the answer', async () => {
+    const duplicateChoiceRows: QuestionRow[] = [
+      {
+        printIndex: 1,
+        question: 'Missing answer question',
+        choice_A: 'Choice A',
+        choice_B: 'Choice B',
+        choice_C: 'Choice C',
+        choice_D: 'Choice D',
+        choice_E: '',
+        choice_F: '',
+        answer_letter: '',
+        answer_index: '',
+        answer_text: '',
+        section: 'S1',
+      },
+      {
+        printIndex: 2,
+        question: 'Duplicate choice question',
+        choice_A: 'Repeated choice',
+        choice_B: ' repeated   choice ',
+        choice_C: 'Other choice',
+        choice_D: 'Last choice',
+        choice_E: '',
+        choice_F: '',
+        answer_letter: 'B',
+        answer_index: 1,
+        answer_text: ' repeated   choice ',
+        section: 'S1',
+      },
+    ]
+    localStorage.setItem(CURRENT_STORAGE_KEY, JSON.stringify(duplicateChoiceRows))
+
+    const user = userEvent.setup()
+    render(
+      <ExamDataProvider>
+        <ImportEditPage />
+      </ExamDataProvider>,
+    )
+
+    const datasetTable = screen.getByRole('table')
+    expect(within(datasetTable).getByRole('columnheader', { name: 'printIndex' })).toBeInTheDocument()
+    for (const letter of ['A', 'B', 'C', 'D', 'E', 'F']) {
+      expect(within(datasetTable).getByRole('columnheader', { name: `choice_${letter}` })).toBeInTheDocument()
+    }
+
+    const tableRows = within(datasetTable).getAllByRole('row')
+    expect(tableRows[1]).toHaveClass('validation-error')
+    expect(tableRows[2]).toHaveClass('validation-warning')
+    const highlightedChoices = tableRows[2].querySelectorAll('td.duplicate-choice')
+    expect(highlightedChoices).toHaveLength(2)
+    expect(highlightedChoices[0]).toHaveAttribute('data-choice-letter', 'A')
+    expect(highlightedChoices[1]).toHaveAttribute('data-choice-letter', 'B')
+    expect(screen.getByRole('button', { name: 'Remove duplicate choices (1)' })).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Remove duplicate choices (1)' }))
+
+    expect(screen.getByText('Removed duplicate choices from 1 row.')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /Remove duplicate choices/ })).not.toBeInTheDocument()
+    const savedRows = JSON.parse(localStorage.getItem(CURRENT_STORAGE_KEY) || '[]') as QuestionRow[]
+    expect(savedRows[1]).toMatchObject({
+      choice_A: 'Repeated choice',
+      choice_B: 'Other choice',
+      choice_C: 'Last choice',
+      choice_D: '',
+      answer_letter: 'A',
+      answer_index: 0,
+      answer_text: 'Repeated choice',
+    })
+    expect(screen.queryByText('Row 2: duplicate choices')).not.toBeInTheDocument()
   })
 })

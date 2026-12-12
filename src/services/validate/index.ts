@@ -1,5 +1,6 @@
 import type { QuestionRow } from '@/types/exam'
 import { ANSWER_LETTERS } from '@/constants/exam'
+import type { AnswerLetter } from '@/types/exam'
 
 export type ValidationIssue = {
   kind: 'err' | 'warn' | 'info'
@@ -10,6 +11,7 @@ export type ValidationIssue = {
 export type ValidationResult = {
   issues: ValidationIssue[]
   dupQ: Set<number>
+  dupChoices: Map<number, Set<AnswerLetter>>
   gap: boolean
   dupIdx: boolean
 }
@@ -24,6 +26,7 @@ function normalizeText(value: string | null | undefined): string {
 export function validateRows(rows: QuestionRow[]): ValidationResult {
   const issues: ValidationIssue[] = []
   const dupQ = new Set<number>()
+  const dupChoices = new Map<number, Set<AnswerLetter>>()
   const seenQ: Record<string, number> = {}
   const seenIdx: Record<string, number> = {}
   let gap = false
@@ -54,8 +57,26 @@ export function validateRows(rows: QuestionRow[]): ValidationResult {
       add('warn', 'blank choice before a filled one')
     }
 
-    const normalized = choices.filter(Boolean).map(normalizeText)
-    if (new Set(normalized).size < normalized.length) {
+    const seenChoices = new Map<string, AnswerLetter>()
+    const duplicateLetters = new Set<AnswerLetter>()
+    ANSWER_LETTERS.forEach((letter, choiceIndex) => {
+      const choice = choices[choiceIndex]
+      const normalizedChoice = normalizeText(choice)
+      if (!normalizedChoice) {
+        return
+      }
+
+      const previousLetter = seenChoices.get(normalizedChoice)
+      if (previousLetter) {
+        duplicateLetters.add(previousLetter)
+        duplicateLetters.add(letter)
+      } else {
+        seenChoices.set(normalizedChoice, letter)
+      }
+    })
+
+    if (duplicateLetters.size > 0) {
+      dupChoices.set(i, duplicateLetters)
       add('warn', 'duplicate choices')
     }
 
@@ -91,5 +112,5 @@ export function validateRows(rows: QuestionRow[]): ValidationResult {
   }
 
   issues.sort((a, b) => rank[a.kind] - rank[b.kind])
-  return { issues, dupQ, gap, dupIdx }
+  return { issues, dupQ, dupChoices, gap, dupIdx }
 }

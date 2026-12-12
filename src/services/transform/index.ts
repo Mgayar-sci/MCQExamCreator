@@ -1,4 +1,5 @@
 import { ANSWER_LETTERS } from '@/constants/exam'
+import { validateRows } from '@/services/validate'
 import type { QuestionRow } from '@/types/exam'
 
 const KEEPPOS = /\b(all|none|both|neither)\b[^.]*\b(above|these|them|the)\b/i
@@ -42,6 +43,75 @@ export function deriveAnswerFields(row: QuestionRow, base: number): QuestionRow 
           )
         : '',
   }
+}
+
+export function removeDuplicateQuestions(rows: QuestionRow[]): QuestionRow[] {
+  const duplicateRows = validateRows(rows).dupQ
+  return rows.filter((_, index) => !duplicateRows.has(index))
+}
+
+export function removeDuplicateChoices(rows: QuestionRow[], base: number): QuestionRow[] {
+  const duplicateRows = validateRows(rows).dupChoices
+
+  return rows.map((row, rowIndex) => {
+    if (!duplicateRows.has(rowIndex)) {
+      return row
+    }
+
+    const seenChoices = new Map<string, number>()
+    const choices: string[] = []
+    const answerPosition = ANSWER_LETTERS.indexOf(row.answer_letter as (typeof ANSWER_LETTERS)[number])
+    let mappedAnswerPosition = -1
+
+    ANSWER_LETTERS.forEach((letter, choiceIndex) => {
+      const choice = String(row[`choice_${letter}`] || '')
+      const normalizedChoice = choice.toLowerCase().replace(/\s+/g, ' ').trim()
+      if (!normalizedChoice) {
+        return
+      }
+
+      let nextPosition = seenChoices.get(normalizedChoice)
+      if (nextPosition === undefined) {
+        nextPosition = choices.length
+        seenChoices.set(normalizedChoice, nextPosition)
+        choices.push(choice)
+      }
+
+      if (choiceIndex === answerPosition) {
+        mappedAnswerPosition = nextPosition
+      }
+    })
+
+    const next = { ...row }
+    ANSWER_LETTERS.forEach((letter, index) => {
+      next[`choice_${letter}`] = choices[index] || ''
+    })
+    next.answer_letter = mappedAnswerPosition >= 0 ? ANSWER_LETTERS[mappedAnswerPosition] : ''
+    return deriveAnswerFields(next, base)
+  })
+}
+
+export function renumberPrintIndices(rows: QuestionRow[]): QuestionRow[] {
+  return rows.map((row, index) => ({ ...row, printIndex: index + 1 }))
+}
+
+export function closeChoiceGaps(rows: QuestionRow[], base: number): QuestionRow[] {
+  return rows.map((row) => {
+    const choices = ANSWER_LETTERS.map((letter) => String(row[`choice_${letter}`] || ''))
+    const filledChoices = choices.filter((choice) => choice.trim())
+    const answerPosition = ANSWER_LETTERS.indexOf(row.answer_letter as (typeof ANSWER_LETTERS)[number])
+    const filledPosition = answerPosition >= 0 && choices[answerPosition].trim()
+      ? choices.slice(0, answerPosition).filter((choice) => choice.trim()).length
+      : -1
+    const next = { ...row }
+
+    ANSWER_LETTERS.forEach((letter, index) => {
+      next[`choice_${letter}`] = filledChoices[index] || ''
+    })
+
+    next.answer_letter = filledPosition >= 0 ? ANSWER_LETTERS[filledPosition] : ''
+    return deriveAnswerFields(next, base)
+  })
 }
 
 export function countChoices(row: QuestionWithChoices): number {

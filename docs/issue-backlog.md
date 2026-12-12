@@ -148,16 +148,38 @@ Priority legend:
 ### RESTORE-004
 - Title: Restore validation auto-fix actions
 - Priority: P0
-- Status: OPEN
-- Scope: Add actions to remove duplicate questions, renumber printIndex, and close choice gaps.
+- Status: DONE
+- Scope: Add validation auto-fixes and issue highlighting to Import/Edit.
 - Legacy reference: Validation action buttons.
+- Validation buttons should appear only when the problem is found not always.
+- Fix duplicate choices issue as well.
+- Colorize the question row red or yellow based on warning or error
+- Show printIndex in the questions table and colorize it to blue if it needs to be renumbered.
+- Show all choices in the row per question so we can see if there is a duplication in choices, colorize duplicate choices in yellow.
+- Missing answer rows should be red background.
 - Target files:
   - src/routes/import-edit/ImportEditPage.tsx
   - src/services/transform/index.ts
 - Acceptance criteria:
-  - Actions produce deterministic corrections and notes.
+  - [x] Actions produce deterministic corrections and notes.
+  - [x] Validation buttons appear only when their corresponding problem is found.
+  - [x] Duplicate-choice issues can be fixed while preserving the answer.
+  - [x] Rows with errors are highlighted red and rows with warnings are highlighted yellow.
+  - [x] `printIndex` is shown and highlighted blue when it needs renumbering.
+  - [x] All choices are visible; duplicate choice cells are highlighted yellow.
+  - [x] Missing-answer rows receive a red background.
 - Test plan:
-  - Component tests for each action result.
+  - [x] Component tests for each action result.
+  - [x] Component tests verify actions are hidden when not applicable and disappear after fixes.
+  - [x] Component tests cover row severity, duplicate choice cells, visible choices, and printIndex highlighting.
+  - [x] Transform tests verify duplicate-choice removal and answer-field remapping.
+- Notes:
+  - Added deterministic transforms to remove later duplicate questions, remove duplicate choices, renumber `printIndex` from 1, and compact choice gaps.
+  - Choice compaction preserves the correct answer by remapping `answer_letter` and deriving `answer_index`/`answer_text`.
+  - Added Import/Edit actions that appear only when there is a matching issue and report a result note after each action.
+  - Renumbering appears when print indexes are not sequential and starts numbering at 1.
+  - Dataset rows show all six choices, row-level severity colors, duplicate-choice cell highlights, and blue print indexes that need renumbering.
+  - Component and service coverage verifies all auto-fixes, persisted outcomes, answer remapping, and conditional visibility.
 
 ### RESTORE-005
 - Title: Restore export delimiter/BOM/section controls
