@@ -274,13 +274,16 @@ Priority legend:
 ### RESTORE-010
 - Title: Expand Playwright parity suite
 - Priority: P2
-- Status: OPEN
+- Status: DONE
 - Scope: Add e2e flows for practice, exam-builder generation, empty-state guards, and migration boot.
 - Legacy reference: End-to-end user workflows.
 - Target files:
   - e2e/*.spec.ts
 - Acceptance criteria:
-  - At least 4 critical workflow e2e specs pass in Chromium.
-  - Includes at least one exam-builder preview parity spec covering heading and mark toggles.
+  - [x] At least 4 critical workflow e2e specs pass in Chromium.
+  - [x] Includes an exam-builder preview parity spec covering heading and mark toggles.
 - Test plan:
-  - npm run test:e2e -- --project=chromium
+  - [x] `npm run test:e2e -- --project=chromium` (5 tests pass).
+- Notes:
+  - Added Playwright coverage for a complete practice session, empty-state recovery across guarded routes, and legacy storage migration to current storage with export continuity.
+  - Updated the exam-builder preview parity test for separate Version/Answer Key tabs and assertions for per-question mark badges.

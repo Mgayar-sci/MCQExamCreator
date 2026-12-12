@@ -826,3 +826,22 @@ Date: 2026-12-12
 
 ### Outcome
 - Choice shuffling now works across the dataset without changing locked option order or detaching correct answers from their choices.
+
+## Iteration 39 - RESTORE-010 Playwright Workflow Parity
+Date: 2026-12-13
+
+### Completed
+- Added [e2e/critical-workflows.spec.ts](e2e/critical-workflows.spec.ts) with Chromium e2e coverage for:
+  - completing a practice question and scoring a session
+  - empty-state recovery from Practice, Exam Builder, and Export
+  - migrating legacy `examconv:v2` data on boot and verifying Export continuity
+- Updated [e2e/exam-builder-preview.spec.ts](e2e/exam-builder-preview.spec.ts) to test separate exam/key preview tabs and verify section-heading and per-question mark toggles.
+- The suite now contains five critical Chromium e2e tests, meeting RESTORE-010's minimum of four.
+- Marked `RESTORE-010` as DONE in [docs/issue-backlog.md](docs/issue-backlog.md).
+
+### Verification
+- Chromium e2e tests pass: `npm run test:e2e -- --project=chromium` (5 tests).
+- Lint passes: `npm run lint`.
+
+### Outcome
+- The browser suite now exercises core study workflows, empty-state recovery, migration boot, and printable preview parity.

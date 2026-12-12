@@ -46,14 +46,19 @@ test('exam builder preview reflects key mode and print toggles', async ({ page }
 
   const preview = page.frameLocator('iframe[title="Exam preview"]')
   await expect(preview.locator('text=Answer sheet — write the letter of your answer under the question number')).toBeVisible()
-  await expect(preview.locator('text=Correct answers')).toBeVisible()
   await expect(preview.locator('h2:has-text("Geo")')).toBeVisible()
+  await expect(preview.locator('.qm')).toHaveCount(2)
 
-  await page.getByLabel('Show mark per question').click()
-  await page.getByLabel('Section headings').click()
+  await page.getByRole('tab', { name: 'Version 1 — Answer Key' }).click()
+  await expect(preview.locator('text=Correct answers')).toBeVisible()
+  await page.getByRole('tab', { name: 'Version 1', exact: true }).click()
+
+  await page.getByLabel('Show mark per question').uncheck()
+  await page.getByLabel('Section headings').uncheck()
   await page.getByLabel('Answer key mode').selectOption('none')
   await page.getByRole('button', { name: /Generate exams/ }).click()
 
   await expect(preview.locator('text=Correct answers')).toHaveCount(0)
   await expect(preview.locator('h2:has-text("Geo")')).toHaveCount(0)
+  await expect(preview.locator('.qm')).toHaveCount(0)
 })
