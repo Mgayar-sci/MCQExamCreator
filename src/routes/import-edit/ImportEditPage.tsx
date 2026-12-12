@@ -3,6 +3,7 @@ import { useExamDataContext } from '@/hooks/useExamDataContext'
 import { useImportStage } from '@/hooks/useImportStage'
 import { columnsFor } from '@/services/export'
 import type { ParseSourceMode } from '@/services/parsers'
+import { validateRows } from '@/services/validate'
 
 export function ImportEditPage() {
   const { rows, totalRows, sections, appendRows, replaceRows, clearRows, updateRow, removeRow } = useExamDataContext()
@@ -18,6 +19,15 @@ export function ImportEditPage() {
   const stagedRows = useMemo(() => staged?.out ?? [], [staged])
   const stagedColumns = useMemo(() => columnsFor(stagedRows), [stagedRows])
   const dataColumns = useMemo(() => columnsFor(rows), [rows])
+  const validation = useMemo(() => validateRows(rows), [rows])
+  const groupedIssues = useMemo(
+    () => ({
+      err: validation.issues.filter((issue) => issue.kind === 'err'),
+      warn: validation.issues.filter((issue) => issue.kind === 'warn'),
+      info: validation.issues.filter((issue) => issue.kind === 'info'),
+    }),
+    [validation],
+  )
 
   const parseInput = () => {
     const result = parse(source, raw, {
@@ -216,6 +226,55 @@ export function ImportEditPage() {
           </div>
         )}
         <p className="page-note">Detected export columns: {dataColumns.join(', ') || '(none)'}</p>
+      </div>
+
+      <div className="block-stack">
+        <h3>Validation summary</h3>
+        <p className="page-note">
+          Errors: {groupedIssues.err.length} | Warnings: {groupedIssues.warn.length} | Notes: {groupedIssues.info.length}
+        </p>
+        {validation.issues.length === 0 ? (
+          <p className="page-note">No validation issues.</p>
+        ) : (
+          <div className="validation-grid">
+            <section>
+              <h4>Errors ({groupedIssues.err.length})</h4>
+              {groupedIssues.err.length === 0 ? (
+                <p className="page-note">No errors.</p>
+              ) : (
+                <ul className="issue-list">
+                  {groupedIssues.err.map((issue, index) => (
+                    <li key={`err-${issue.row}-${issue.msg}-${index}`}>Row {issue.row}: {issue.msg}</li>
+                  ))}
+                </ul>
+              )}
+            </section>
+            <section>
+              <h4>Warnings ({groupedIssues.warn.length})</h4>
+              {groupedIssues.warn.length === 0 ? (
+                <p className="page-note">No warnings.</p>
+              ) : (
+                <ul className="issue-list">
+                  {groupedIssues.warn.map((issue, index) => (
+                    <li key={`warn-${issue.row}-${issue.msg}-${index}`}>Row {issue.row}: {issue.msg}</li>
+                  ))}
+                </ul>
+              )}
+            </section>
+            <section>
+              <h4>Notes ({groupedIssues.info.length})</h4>
+              {groupedIssues.info.length === 0 ? (
+                <p className="page-note">No notes.</p>
+              ) : (
+                <ul className="issue-list">
+                  {groupedIssues.info.map((issue, index) => (
+                    <li key={`info-${issue.row}-${issue.msg}-${index}`}>Row {issue.row}: {issue.msg}</li>
+                  ))}
+                </ul>
+              )}
+            </section>
+          </div>
+        )}
       </div>
     </section>
   )

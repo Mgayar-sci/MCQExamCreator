@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { CURRENT_STORAGE_KEY } from '@/constants/exam'
 import plainSample from '@/tests/fixtures/plain-sample.txt?raw'
@@ -73,5 +73,68 @@ describe('ImportEditPage workflow', () => {
     await user.click(deleteButtons[0])
 
     expect(screen.getByText('Current dataset (1)')).toBeInTheDocument()
+  })
+
+  it('shows grouped validation issues and updates after edits', async () => {
+    const invalidRows: QuestionRow[] = [
+      {
+        printIndex: 1,
+        question: 'Duplicated question',
+        choice_A: 'Choice A',
+        choice_B: 'Choice B',
+        choice_C: 'Choice C',
+        choice_D: '',
+        choice_E: '',
+        choice_F: '',
+        answer_letter: 'A',
+        answer_index: 0,
+        answer_text: 'Choice A',
+        section: 'S1',
+      },
+      {
+        printIndex: 2,
+        question: 'Duplicated question',
+        choice_A: 'Choice A',
+        choice_B: 'Choice B',
+        choice_C: 'Choice C',
+        choice_D: '',
+        choice_E: '',
+        choice_F: '',
+        answer_letter: '',
+        answer_index: '',
+        answer_text: '',
+        section: 'S1',
+      },
+    ]
+
+    localStorage.setItem(CURRENT_STORAGE_KEY, JSON.stringify(invalidRows))
+
+    const user = userEvent.setup()
+    render(
+      <ExamDataProvider>
+        <ImportEditPage />
+      </ExamDataProvider>,
+    )
+
+    expect(screen.getByText('Errors: 1 | Warnings: 1 | Notes: 2')).toBeInTheDocument()
+    expect(screen.getByText('Errors (1)')).toBeInTheDocument()
+    expect(screen.getByText('Warnings (1)')).toBeInTheDocument()
+    expect(screen.getByText('Notes (2)')).toBeInTheDocument()
+    expect(screen.getByText('Row 2: no valid answer letter')).toBeInTheDocument()
+    expect(screen.getByText('Row 2: same question as row 1')).toBeInTheDocument()
+
+    const duplicatedQuestionInputs = screen.getAllByDisplayValue('Duplicated question')
+    await user.clear(duplicatedQuestionInputs[1])
+    await user.type(duplicatedQuestionInputs[1], 'Unique question')
+
+    const datasetTable = screen.getByText('Current dataset (2)').closest('div')
+    const tableRows = within(datasetTable as HTMLElement).getAllByRole('row')
+    const secondDataRow = tableRows[2]
+    const answerLetterSelect = within(secondDataRow).getByRole('combobox')
+    await user.selectOptions(answerLetterSelect, 'A')
+
+    expect(screen.getByText('Errors: 0 | Warnings: 0 | Notes: 2')).toBeInTheDocument()
+    expect(screen.queryByText('Row 2: no valid answer letter')).not.toBeInTheDocument()
+    expect(screen.queryByText('Row 2: same question as row 1')).not.toBeInTheDocument()
   })
 })

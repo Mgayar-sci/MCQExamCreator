@@ -242,6 +242,35 @@
     color: #b06a08;
   }
 
+  .validation-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 12px;
+  }
+
+  .validation-grid section {
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px;
+    background: var(--bg);
+  }
+
+  .validation-grid h4 {
+    margin: 0 0 8px;
+    color: var(--text-h);
+    font-size: 15px;
+  }
+
+  .issue-list {
+    margin: 0;
+    padding-left: 18px;
+  }
+
+  .issue-list li {
+    margin: 4px 0;
+    font-size: 13px;
+  }
+
   .opt {
     display: block;
     width: 100%;

@@ -33,7 +33,7 @@ Priority legend:
 ### RESTORE-001
 - Title: Restore printable exam HTML pipeline and preview
 - Priority: P0
-- Status: OPEN
+- Status: DONE
 - Scope: Reintroduce printable HTML generation, preview iframe/surface, and print contract parity hooks.
 - Legacy reference: Printable exam and key generation in legacy exam builder.
 - Target files:
@@ -130,16 +130,20 @@ Priority legend:
 ### RESTORE-003
 - Title: Wire validation panel and issue summary in Import/Edit
 - Priority: P0
-- Status: OPEN
+- Status: DONE
 - Scope: Surface validateRows output in route UI with grouped issue severity counts.
 - Legacy reference: Validation card and issue list.
 - Target files:
   - src/routes/import-edit/ImportEditPage.tsx
   - src/services/validate/index.ts
 - Acceptance criteria:
-  - Errors/warnings/notes visible and update with edits.
+  - [x] Errors/warnings/notes visible and update with edits.
 - Test plan:
-  - Component tests for issue rendering across scenarios.
+  - [x] Component tests for issue rendering across scenarios.
+- Notes:
+  - Added grouped validation summary panel (Errors, Warnings, Notes) in Import/Edit.
+  - Added issue list rendering by severity, including row-level messages from `validateRows`.
+  - Added component coverage for live updates after question and answer-letter edits.
 
 ### RESTORE-004
 - Title: Restore validation auto-fix actions

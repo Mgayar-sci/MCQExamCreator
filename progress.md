@@ -663,3 +663,29 @@ Date: 2026-12-08
 
 ### Outcome
 - Printable exam headers now place Score above Total Mark on the right side.
+
+## Iteration 31 - RESTORE-003 Validation Panel And Issue Summary
+Date: 2026-12-08
+
+### Completed
+- Wired `validateRows` into [src/routes/import-edit/ImportEditPage.tsx](src/routes/import-edit/ImportEditPage.tsx).
+- Added grouped validation summary output in Import/Edit with severity counts:
+  - Errors
+  - Warnings
+  - Notes
+- Added row-level issue list sections for each severity group, with empty-state messaging when no issues exist.
+- Added workflow regression test coverage in [src/routes/import-edit/ImportEditPage.test.tsx](src/routes/import-edit/ImportEditPage.test.tsx):
+  - verifies initial grouped counts/messages
+  - verifies counts/messages update after question and answer-letter edits
+- Updated ticket states in [docs/issue-backlog.md](docs/issue-backlog.md):
+  - `RESTORE-001` set to DONE
+  - `RESTORE-003` set to DONE
+
+### Verification
+- Full unit/component tests pass: `npm run test -- --run` (52 tests).
+- Lint status:
+  - `npm run lint` exits with code 130 in this environment.
+  - Direct lint on changed TypeScript files passes via `npx eslint src/routes/import-edit/ImportEditPage.tsx src/routes/import-edit/ImportEditPage.test.tsx`.
+
+### Outcome
+- Import/Edit now surfaces validation issues in the route UI with grouped severity counts and live updates on edit workflows.
