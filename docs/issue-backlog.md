@@ -220,7 +220,7 @@ Priority legend:
 ### RESTORE-007
 - Title: Restore undo mutation history
 - Priority: P1
-- Status: OPEN
+- Status: DONE
 - Scope: Add mutation history and undo action support.
 - Legacy reference: Undo stack and button.
 - Target files:
@@ -228,9 +228,13 @@ Priority legend:
   - src/context/ExamDataContext.tsx
   - src/routes/import-edit/ImportEditPage.tsx
 - Acceptance criteria:
-  - Undo restores prior state across edit/delete/replace/append operations.
+  - [x] Undo restores prior state across edit/delete/replace/append operations.
 - Test plan:
-  - Hook tests or component workflow tests for undo chain.
+  - [x] Component workflow test covers the undo chain for edit/delete/append/replace.
+- Notes:
+  - Added a shared history stack in `useExamData`, capped at 20 prior dataset snapshots.
+  - Undo restores and persists the previous dataset state; availability and history count are exposed through shared context.
+  - Added an Undo button to Import/Edit that is disabled when no mutations are available to undo.
 
 ### RESTORE-008
 - Title: Restore printIndex numbering modes keep/start/continue

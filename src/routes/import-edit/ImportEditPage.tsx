@@ -8,7 +8,19 @@ import { closeChoiceGaps, removeDuplicateChoices, removeDuplicateQuestions, renu
 import { validateRows } from '@/services/validate'
 
 export function ImportEditPage() {
-  const { rows, totalRows, sections, appendRows, replaceRows, clearRows, updateRow, removeRow } = useExamDataContext()
+  const {
+    rows,
+    totalRows,
+    sections,
+    appendRows,
+    replaceRows,
+    clearRows,
+    updateRow,
+    removeRow,
+    undo,
+    canUndo,
+    undoCount,
+  } = useExamDataContext()
   const { staged, parse, clear } = useImportStage()
 
   const [raw, setRaw] = useState('')
@@ -185,6 +197,9 @@ export function ImportEditPage() {
         </button>
         <button type="button" onClick={() => clearRows()} disabled={!rows.length}>
           Clear dataset
+        </button>
+        <button type="button" onClick={undo} disabled={!canUndo}>
+          Undo ({undoCount})
         </button>
       </div>
 

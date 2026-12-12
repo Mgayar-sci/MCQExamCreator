@@ -767,3 +767,22 @@ Date: 2026-12-12
 
 ### Outcome
 - The Export page now supports legacy-compatible delimiter, BOM, and section-only exports for CSV and JSON.
+
+## Iteration 36 - RESTORE-007 Undo Mutation History
+Date: 2026-12-12
+
+### Completed
+- Added a shared mutation history to [src/hooks/useExamData.ts](src/hooks/useExamData.ts), retaining up to 20 prior dataset snapshots.
+- Routed replace, append, clear, edit, and delete operations through the same history/persistence path.
+- Added `undo`, `canUndo`, and `undoCount` to the shared exam data context value.
+- Added an Undo action in [src/routes/import-edit/ImportEditPage.tsx](src/routes/import-edit/ImportEditPage.tsx), disabled when history is empty.
+- Added workflow coverage in [src/routes/import-edit/ImportEditPage.test.tsx](src/routes/import-edit/ImportEditPage.test.tsx) verifying undo restores edits, deletions, appends, and replacements in reverse order.
+- Marked `RESTORE-007` as DONE in [docs/issue-backlog.md](docs/issue-backlog.md).
+
+### Verification
+- Full unit/component tests pass: `npm run test -- --run` (62 tests across 12 files).
+- TypeScript build check passes: `npx tsc -b`.
+- Lint passes: `npm run lint`.
+
+### Outcome
+- Dataset mutations can be undone consistently from Import/Edit, with restored rows persisted across route changes and reloads.

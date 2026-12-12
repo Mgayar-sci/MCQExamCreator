@@ -133,6 +133,51 @@ describe('ImportEditPage workflow', () => {
     expect(screen.getByText('Current dataset (1)')).toBeInTheDocument()
   })
 
+  it('undoes edits, deletions, appends, and replacements in reverse order', async () => {
+    localStorage.setItem(CURRENT_STORAGE_KEY, JSON.stringify(seedRows))
+
+    const user = userEvent.setup()
+    render(
+      <ExamDataProvider>
+        <ImportEditPage />
+      </ExamDataProvider>,
+    )
+
+    const undoButton = screen.getByRole('button', { name: 'Undo (0)' })
+    expect(undoButton).toBeDisabled()
+
+    const datasetTable = screen.getByRole('table')
+    const dataRow = within(datasetTable).getAllByRole('row')[1]
+    const answerSelect = within(dataRow).getByRole('combobox')
+    await user.selectOptions(answerSelect, 'B')
+    expect(screen.getByRole('button', { name: 'Undo (1)' })).toBeEnabled()
+    expect(JSON.parse(localStorage.getItem(CURRENT_STORAGE_KEY) || '[]')[0].answer_letter).toBe('B')
+
+    await user.click(screen.getByRole('button', { name: 'Undo (1)' }))
+    expect(screen.getByRole('button', { name: 'Undo (0)' })).toBeDisabled()
+    expect(JSON.parse(localStorage.getItem(CURRENT_STORAGE_KEY) || '[]')[0].answer_letter).toBe('A')
+
+    await user.click(screen.getByRole('button', { name: 'Delete' }))
+    expect(screen.getByText('Current dataset (0)')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Undo (1)' }))
+    expect(screen.getByDisplayValue('Seed row should disappear')).toBeInTheDocument()
+
+    await user.selectOptions(screen.getByLabelText('Source mode'), 'text')
+    await user.type(screen.getByLabelText('Raw input'), plainSample)
+    await user.click(screen.getByRole('button', { name: 'Parse' }))
+    await user.click(screen.getByRole('button', { name: /Add to existing/ }))
+    expect(screen.getByText('Current dataset (3)')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Undo (1)' }))
+    expect(screen.getByText('Current dataset (1)')).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Parse' }))
+    await user.click(screen.getByRole('button', { name: 'Replace dataset' }))
+    expect(screen.getByText('Current dataset (2)')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Undo (1)' }))
+    expect(screen.getByDisplayValue('Seed row should disappear')).toBeInTheDocument()
+    expect(screen.getByText('Current dataset (1)')).toBeInTheDocument()
+  })
+
   it('shows grouped validation issues and updates after edits', async () => {
     const invalidRows: QuestionRow[] = [
       {
