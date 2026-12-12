@@ -239,15 +239,18 @@ Priority legend:
 ### RESTORE-008
 - Title: Restore printIndex numbering modes keep/start/continue
 - Priority: P1
-- Status: OPEN
+- Status: DONE
 - Scope: Add numbering mode controls and renumbering behavior on commit.
 - Legacy reference: printIndex mode controls.
 - Target files:
   - src/routes/import-edit/ImportEditPage.tsx
 - Acceptance criteria:
-  - Keep/start/continue modes match expected output.
+  - [x] Keep/start/continue modes match expected output in staged preview and committed rows.
 - Test plan:
-  - Component tests for all three modes.
+  - [x] Component tests for all three modes.
+- Notes:
+  - Keep preserves imported values; Start applies the configured first value (default 1); Continue starts after the highest existing `printIndex` (or 1 when empty).
+  - The selected numbering is applied to staged rows before preview, append, or replace.
 
 ### RESTORE-009
 - Title: Restore bulk shuffle choices action

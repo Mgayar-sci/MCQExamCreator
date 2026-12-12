@@ -4,7 +4,14 @@ import { useExamDataContext } from '@/hooks/useExamDataContext'
 import { useImportStage } from '@/hooks/useImportStage'
 import { columnsFor } from '@/services/export'
 import type { ParseSourceMode } from '@/services/parsers'
-import { closeChoiceGaps, removeDuplicateChoices, removeDuplicateQuestions, renumberPrintIndices } from '@/services/transform'
+import {
+  applyPrintIndexMode,
+  closeChoiceGaps,
+  removeDuplicateChoices,
+  removeDuplicateQuestions,
+  renumberPrintIndices,
+  type PrintIndexMode,
+} from '@/services/transform'
 import { validateRows } from '@/services/validate'
 
 export function ImportEditPage() {
@@ -28,9 +35,14 @@ export function ImportEditPage() {
   const [source, setSource] = useState<ParseSourceMode>('excel')
   const [keep, setKeep] = useState(false)
   const [base, setBase] = useState(0)
+  const [printIndexMode, setPrintIndexMode] = useState<PrintIndexMode>('keep')
+  const [startAt, setStartAt] = useState(1)
   const [note, setNote] = useState('')
 
-  const stagedRows = useMemo(() => staged?.out ?? [], [staged])
+  const stagedRows = useMemo(
+    () => applyPrintIndexMode(staged?.out ?? [], rows, printIndexMode, startAt),
+    [staged, rows, printIndexMode, startAt],
+  )
   const stagedColumns = useMemo(() => columnsFor(stagedRows), [stagedRows])
   const dataColumns = useMemo(() => columnsFor(rows), [rows])
   const validation = useMemo(() => validateRows(rows), [rows])
@@ -162,6 +174,27 @@ export function ImportEditPage() {
             <option value={1}>1-based (A=1)</option>
           </select>
         </label>
+        <label>
+          printIndex mode
+          <select
+            value={printIndexMode}
+            onChange={(event) => setPrintIndexMode(event.target.value as PrintIndexMode)}
+          >
+            <option value="keep">Keep input numbers</option>
+            <option value="start">Start at a number</option>
+            <option value="continue">Continue after existing data</option>
+          </select>
+        </label>
+        {printIndexMode === 'start' && (
+          <label>
+            Start printIndex at
+            <input
+              type="number"
+              value={startAt}
+              onChange={(event) => setStartAt(Number(event.target.value))}
+            />
+          </label>
+        )}
         <label className="check-inline">
           <input type="checkbox" checked={keep} onChange={(event) => setKeep(event.target.checked)} />
           Keep line breaks

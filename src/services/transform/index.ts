@@ -95,6 +95,26 @@ export function renumberPrintIndices(rows: QuestionRow[]): QuestionRow[] {
   return rows.map((row, index) => ({ ...row, printIndex: index + 1 }))
 }
 
+export type PrintIndexMode = 'keep' | 'start' | 'continue'
+
+export function applyPrintIndexMode(
+  stagedRows: QuestionRow[],
+  existingRows: QuestionRow[],
+  mode: PrintIndexMode,
+  startAt: number,
+): QuestionRow[] {
+  if (mode === 'keep') {
+    return stagedRows
+  }
+
+  const firstIndex =
+    mode === 'start'
+      ? startAt
+      : existingRows.reduce((highest, row) => Math.max(highest, Number(row.printIndex) || 0), 0) + 1
+
+  return stagedRows.map((row, index) => ({ ...row, printIndex: firstIndex + index }))
+}
+
 export function closeChoiceGaps(rows: QuestionRow[], base: number): QuestionRow[] {
   return rows.map((row) => {
     const choices = ANSWER_LETTERS.map((letter) => String(row[`choice_${letter}`] || ''))

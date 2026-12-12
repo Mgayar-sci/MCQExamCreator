@@ -178,6 +178,60 @@ describe('ImportEditPage workflow', () => {
     expect(screen.getByText('Current dataset (1)')).toBeInTheDocument()
   })
 
+  it('keeps, starts, and continues printIndex numbering on staged commits', async () => {
+    const existingRows = [
+      { ...seedRows[0], printIndex: 4, question: 'Existing question four' },
+      { ...seedRows[0], printIndex: 8, question: 'Existing question eight' },
+    ]
+    const importedRows = [
+      { ...seedRows[0], printIndex: 7, question: 'Imported question seven' },
+      { ...seedRows[0], printIndex: 12, question: 'Imported question twelve' },
+    ]
+    localStorage.setItem(CURRENT_STORAGE_KEY, JSON.stringify(existingRows))
+
+    const user = userEvent.setup()
+    render(
+      <ExamDataProvider>
+        <ImportEditPage />
+      </ExamDataProvider>,
+    )
+
+    const getStagedPrintIndices = () => {
+      const stagedBlock = screen.getByText('Staged rows (2)').parentElement as HTMLElement
+      return within(stagedBlock)
+        .getAllByRole('row')
+        .slice(1)
+        .map((row) => row.children[1].textContent)
+    }
+
+    await user.selectOptions(screen.getByLabelText('Source mode'), 'import')
+    await user.click(screen.getByLabelText('Raw input'))
+    await user.paste(JSON.stringify(importedRows))
+    await user.click(screen.getByRole('button', { name: 'Parse' }))
+
+    expect(getStagedPrintIndices()).toEqual(['7', '12'])
+    await user.click(screen.getByRole('button', { name: /Add to existing/ }))
+    expect(JSON.parse(localStorage.getItem(CURRENT_STORAGE_KEY) || '[]').map((row: QuestionRow) => row.printIndex)).toEqual([
+      4, 8, 7, 12,
+    ])
+
+    await user.selectOptions(screen.getByLabelText('printIndex mode'), 'start')
+    await user.clear(screen.getByLabelText('Start printIndex at'))
+    await user.type(screen.getByLabelText('Start printIndex at'), '20')
+    await user.click(screen.getByRole('button', { name: 'Parse' }))
+    expect(getStagedPrintIndices()).toEqual(['20', '21'])
+    await user.click(screen.getByRole('button', { name: /Add to existing/ }))
+
+    await user.selectOptions(screen.getByLabelText('printIndex mode'), 'continue')
+    await user.click(screen.getByRole('button', { name: 'Parse' }))
+    expect(getStagedPrintIndices()).toEqual(['22', '23'])
+    await user.click(screen.getByRole('button', { name: /Add to existing/ }))
+
+    expect(JSON.parse(localStorage.getItem(CURRENT_STORAGE_KEY) || '[]').map((row: QuestionRow) => row.printIndex)).toEqual([
+      4, 8, 7, 12, 20, 21, 22, 23,
+    ])
+  })
+
   it('shows grouped validation issues and updates after edits', async () => {
     const invalidRows: QuestionRow[] = [
       {

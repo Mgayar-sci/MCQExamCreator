@@ -786,3 +786,24 @@ Date: 2026-12-12
 
 ### Outcome
 - Dataset mutations can be undone consistently from Import/Edit, with restored rows persisted across route changes and reloads.
+
+## Iteration 37 - RESTORE-008 printIndex Numbering Modes
+Date: 2026-12-12
+
+### Completed
+- Added `PrintIndexMode` and `applyPrintIndexMode` in [src/services/transform/index.ts](src/services/transform/index.ts):
+  - Keep preserves imported values.
+  - Start numbers from the configured value, defaulting to 1.
+  - Continue starts after the highest existing index, or at 1 for an empty dataset.
+- Added mode selection and conditional start-value input in [src/routes/import-edit/ImportEditPage.tsx](src/routes/import-edit/ImportEditPage.tsx).
+- Applied numbered staged rows to preview and both append/replace commit paths.
+- Added transform tests for all mode rules and a route workflow test validating preview and persisted indices.
+- Marked `RESTORE-008` as DONE in [docs/issue-backlog.md](docs/issue-backlog.md).
+
+### Verification
+- Full unit/component tests pass: `npm run test -- --run` (67 tests across 12 files).
+- TypeScript build check passes: `npx tsc -b`.
+- Lint passes: `npm run lint`.
+
+### Outcome
+- Imported rows can retain their numbering, start from a chosen value, or continue after the current dataset when staged changes are committed.

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { removeDuplicateChoices } from '@/services/transform'
+import { applyPrintIndexMode, removeDuplicateChoices } from '@/services/transform'
 import type { QuestionRow } from '@/types/exam'
 
 const row: QuestionRow = {
@@ -36,5 +36,26 @@ describe('removeDuplicateChoices', () => {
     const [unchanged] = removeDuplicateChoices([{ ...row, choice_B: 'Unique choice' }], 0)
 
     expect(unchanged).toEqual({ ...row, choice_B: 'Unique choice' })
+  })
+})
+
+describe('applyPrintIndexMode', () => {
+  const stagedRows = [{ ...row, printIndex: 7 }, { ...row, printIndex: 12 }]
+  const existingRows = [{ ...row, printIndex: 4 }, { ...row, printIndex: 8 }]
+
+  it('keeps imported printIndex values in keep mode', () => {
+    expect(applyPrintIndexMode(stagedRows, existingRows, 'keep', 1).map((item) => item.printIndex)).toEqual([7, 12])
+  })
+
+  it('starts numbering at the configured value in start mode', () => {
+    expect(applyPrintIndexMode(stagedRows, existingRows, 'start', 20).map((item) => item.printIndex)).toEqual([20, 21])
+  })
+
+  it('continues after the highest existing printIndex', () => {
+    expect(applyPrintIndexMode(stagedRows, existingRows, 'continue', 1).map((item) => item.printIndex)).toEqual([9, 10])
+  })
+
+  it('starts continuation at 1 when there is no existing data', () => {
+    expect(applyPrintIndexMode(stagedRows, [], 'continue', 1).map((item) => item.printIndex)).toEqual([1, 2])
   })
 })
