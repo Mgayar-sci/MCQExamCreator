@@ -20,10 +20,12 @@ type EditableDatasetCellProps = {
   label: string
   value: string | number
   type?: 'text' | 'number'
+  options?: string[]
   onCommit: (value: string) => void
 }
 
-function EditableDatasetCell({ label, value, type = 'text', onCommit }: EditableDatasetCellProps) {
+function EditableDatasetCell({ label, value, type = 'text', options, onCommit }: EditableDatasetCellProps) {
+  const [isEditing, setIsEditing] = useState(false)
   const [draft, setDraft] = useState(String(value ?? ''))
   const originalValue = String(value ?? '')
 
@@ -31,6 +33,43 @@ function EditableDatasetCell({ label, value, type = 'text', onCommit }: Editable
     if (draft !== originalValue) {
       onCommit(draft)
     }
+    setIsEditing(false)
+  }
+
+  if (!isEditing) {
+    return (
+      <button
+        type="button"
+        className="dataset-cell-display"
+        aria-label={`Edit ${label}`}
+        title={`Edit ${label}`}
+        onClick={() => setIsEditing(true)}
+      >
+        {originalValue || '—'}
+      </button>
+    )
+  }
+
+  if (options) {
+    return (
+      <select
+        aria-label={label}
+        autoFocus
+        value={draft}
+        onChange={(event) => {
+          const nextValue = event.target.value
+          setDraft(nextValue)
+          onCommit(nextValue)
+          setIsEditing(false)
+        }}
+      >
+        {options.map((option) => (
+          <option key={option || '__empty__'} value={option}>
+            {option || '—'}
+          </option>
+        ))}
+      </select>
+    )
   }
 
   return (
@@ -38,6 +77,7 @@ function EditableDatasetCell({ label, value, type = 'text', onCommit }: Editable
       aria-label={label}
       dir="auto"
       type={type}
+      autoFocus
       value={draft}
       onChange={(event) => setDraft(event.target.value)}
       onBlur={commit}
@@ -472,19 +512,13 @@ export function ImportEditPage() {
                         </td>
                       ))}
                       <td>
-                        <select
-                          aria-label={`Question ${index + 1} answer letter`}
+                        <EditableDatasetCell
+                          key={`answer-letter-${index}-${row.answer_letter}`}
+                          label={`Question ${index + 1} answer letter`}
                           value={row.answer_letter}
-                          onChange={(event) => updateAnswerLetter(index, event.target.value)}
-                        >
-                          <option value="">-</option>
-                          <option value="A">A</option>
-                          <option value="B">B</option>
-                          <option value="C">C</option>
-                          <option value="D">D</option>
-                          <option value="E">E</option>
-                          <option value="F">F</option>
-                        </select>
+                          options={['', ...ANSWER_LETTERS]}
+                          onCommit={(value) => updateAnswerLetter(index, value)}
+                        />
                       </td>
                       <td>{row.answer_index}</td>
                       <td>{row.answer_text}</td>

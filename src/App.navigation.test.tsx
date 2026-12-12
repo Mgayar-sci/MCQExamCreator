@@ -109,7 +109,7 @@ describe('App route continuity', () => {
 
     await user.click(screen.getByRole('link', { name: 'Import/Edit' }))
     expect(screen.getByRole('heading', { level: 2, name: 'Import and Edit' })).toBeInTheDocument()
-    expect(screen.getByDisplayValue('Largest planet?')).toBeInTheDocument()
+    expect(screen.getByText('Largest planet?')).toBeInTheDocument()
   })
 
   it('keeps edited question text after navigating away and back', async () => {
@@ -123,11 +123,13 @@ describe('App route continuity', () => {
       </ExamDataProvider>,
     )
 
-    const questionInput = screen.getByDisplayValue('Capital of France?')
+    await user.click(screen.getByRole('button', { name: 'Edit Question 1 question' }))
+    const questionInput = screen.getByLabelText('Question 1 question')
     await user.clear(questionInput)
     await user.type(questionInput, 'Capital city of France?')
+    await user.keyboard('{Enter}')
 
-    expect(screen.getByDisplayValue('Capital city of France?')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Edit Question 1 question' })).toHaveTextContent('Capital city of France?')
 
     await user.click(screen.getByRole('link', { name: 'Export' }))
     expect(screen.getByRole('heading', { level: 2, name: 'Export' })).toBeInTheDocument()
@@ -135,6 +137,6 @@ describe('App route continuity', () => {
 
     await user.click(screen.getByRole('link', { name: 'Import/Edit' }))
     expect(screen.getByRole('heading', { level: 2, name: 'Import and Edit' })).toBeInTheDocument()
-    expect(screen.getByDisplayValue('Capital city of France?')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Edit Question 1 question' })).toHaveTextContent('Capital city of France?')
   })
 })

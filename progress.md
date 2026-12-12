@@ -857,8 +857,9 @@ Date: 2026-12-13
 - Added a section filter, section/count chips, right-aligned dataset tools, and a table scrollable in both directions.
 - Constrained Import/Edit grid items and table wrappers so the wide dataset no longer expands the page beyond the viewport.
 - Made `printIndex`, question, choice A-F, answer letter, and section editable; `answer_index` and `answer_text` remain derived and read-only.
+- Reduced the Import/Edit table's initial form-control count by rendering editable values as lightweight cell controls and mounting inputs/selects only for the active cell.
 - Added focused route coverage for placeholders, conditional controls, stale notices, staged rows, filtering, chips, and field edits.
-- Added a Chromium mobile-width regression asserting no document-level horizontal overflow while the dataset table scrolls internally.
+- Added Chromium regressions asserting no document-level horizontal overflow and no initially mounted cell editors while the dataset table scrolls internally.
 - Updated the migration e2e selector for the new accessible question input.
 
 ### Verification
@@ -868,4 +869,4 @@ Date: 2026-12-13
 - Chromium e2e tests pass: `npm run test:e2e -- --project=chromium` (6 tests).
 
 ### Outcome
-- Import/Edit now follows the requested legacy workflow structure while preserving existing parse, validation, mutation, and export behavior.
+- Import/Edit now follows the requested legacy workflow structure while preserving existing parse, validation, mutation, and export behavior, with less initial editor overhead on large datasets.

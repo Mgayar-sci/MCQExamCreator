@@ -50,8 +50,8 @@ describe('ImportEditPage workflow', () => {
     await user.click(screen.getByRole('button', { name: /Add to existing/ }))
 
     expect(await screen.findByText('Added 2 rows to dataset.')).toBeInTheDocument()
-    expect(screen.getByDisplayValue('Capital of France?')).toBeInTheDocument()
-    expect(screen.getByDisplayValue('2 + 2 = ?')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Edit Question 1 question' })).toHaveTextContent('Capital of France?')
+    expect(screen.getByRole('button', { name: 'Edit Question 2 question' })).toHaveTextContent('2 + 2 = ?')
   })
 
   it('loads TXT, JSON, and CSV files and parses them through the selected source mode', async () => {
@@ -206,9 +206,9 @@ describe('ImportEditPage workflow', () => {
     expect(screen.getByText('Showing 2 of 3 questions.')).toBeInTheDocument()
     const datasetTable = within(datasetPanel).getByRole('table')
     expect(within(datasetTable).getAllByRole('row')).toHaveLength(3)
-    expect(within(datasetTable).getByDisplayValue('Geo one')).toBeInTheDocument()
-    expect(within(datasetTable).getByDisplayValue('Geo two')).toBeInTheDocument()
-    expect(within(datasetTable).queryByDisplayValue('Science one')).not.toBeInTheDocument()
+    expect(within(datasetTable).getByRole('button', { name: 'Edit Question 1 question' })).toHaveTextContent('Geo one')
+    expect(within(datasetTable).getByRole('button', { name: 'Edit Question 2 question' })).toHaveTextContent('Geo two')
+    expect(within(datasetTable).queryByText('Science one')).not.toBeInTheDocument()
   })
 
   it('edits every dataset field except the derived answer index and text', async () => {
@@ -233,18 +233,20 @@ describe('ImportEditPage workflow', () => {
     ] as const
 
     for (const [label, value] of editableFields) {
+      await user.click(screen.getByRole('button', { name: `Edit ${label}` }))
       const field = screen.getByLabelText(label)
       await user.clear(field)
       await user.type(field, value)
       await user.keyboard('{Enter}')
     }
+    await user.click(screen.getByRole('button', { name: 'Edit Question 1 answer letter' }))
     await user.selectOptions(screen.getByLabelText('Question 1 answer letter'), 'B')
 
-    expect(screen.getByLabelText('Question 1 printIndex')).toHaveValue(11)
-    expect(screen.getByLabelText('Question 1 question')).toHaveValue('Edited question')
-    expect(screen.getByLabelText('Question 1 choice A')).toHaveValue('Alpha')
-    expect(screen.getByLabelText('Question 1 choice F')).toHaveValue('Foxtrot')
-    expect(screen.getByLabelText('Question 1 section')).toHaveValue('History')
+    expect(screen.getByRole('button', { name: 'Edit Question 1 printIndex' })).toHaveTextContent('11')
+    expect(screen.getByRole('button', { name: 'Edit Question 1 question' })).toHaveTextContent('Edited question')
+    expect(screen.getByRole('button', { name: 'Edit Question 1 choice A' })).toHaveTextContent('Alpha')
+    expect(screen.getByRole('button', { name: 'Edit Question 1 choice F' })).toHaveTextContent('Foxtrot')
+    expect(screen.getByRole('button', { name: 'Edit Question 1 section' })).toHaveTextContent('History')
     expect(screen.queryByLabelText('Question 1 answer index')).not.toBeInTheDocument()
     expect(screen.queryByLabelText('Question 1 answer text')).not.toBeInTheDocument()
 
@@ -275,7 +277,7 @@ describe('ImportEditPage workflow', () => {
       </ExamDataProvider>,
     )
 
-    expect(screen.getByDisplayValue('Seed row should disappear')).toBeInTheDocument()
+    expect(screen.getByText('Seed row should disappear')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /Remove duplicate questions/ })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /Remove duplicate choices/ })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /Renumber printIndex/ })).not.toBeInTheDocument()
@@ -287,7 +289,7 @@ describe('ImportEditPage workflow', () => {
     await user.click(screen.getByRole('button', { name: 'Replace dataset' }))
 
     expect(await screen.findByText('Replaced dataset with 2 rows.')).toBeInTheDocument()
-    expect(screen.queryByDisplayValue('Seed row should disappear')).not.toBeInTheDocument()
+    expect(screen.queryByText('Seed row should disappear')).not.toBeInTheDocument()
 
     const deleteButtons = screen.getAllByRole('button', { name: 'Delete' })
     await user.click(deleteButtons[0])
@@ -308,9 +310,8 @@ describe('ImportEditPage workflow', () => {
     const undoButton = screen.getByRole('button', { name: 'Undo (0)' })
     expect(undoButton).toBeDisabled()
 
-    const datasetTable = screen.getByRole('table')
-    const dataRow = within(datasetTable).getAllByRole('row')[1]
-    const answerSelect = within(dataRow).getByRole('combobox')
+    await user.click(screen.getByRole('button', { name: 'Edit Question 1 answer letter' }))
+    const answerSelect = screen.getByLabelText('Question 1 answer letter')
     await user.selectOptions(answerSelect, 'B')
     expect(screen.getByRole('button', { name: 'Undo (1)' })).toBeEnabled()
     expect(JSON.parse(localStorage.getItem(CURRENT_STORAGE_KEY) || '[]')[0].answer_letter).toBe('B')
@@ -322,7 +323,7 @@ describe('ImportEditPage workflow', () => {
     await user.click(screen.getByRole('button', { name: 'Delete' }))
     expect(screen.getByText('Current dataset (0)')).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Undo (1)' }))
-    expect(screen.getByDisplayValue('Seed row should disappear')).toBeInTheDocument()
+    expect(screen.getByText('Seed row should disappear')).toBeInTheDocument()
 
     await user.selectOptions(screen.getByLabelText('Source mode'), 'text')
     await user.type(screen.getByLabelText('Raw input'), plainSample)
@@ -336,7 +337,7 @@ describe('ImportEditPage workflow', () => {
     await user.click(screen.getByRole('button', { name: 'Replace dataset' }))
     expect(screen.getByText('Current dataset (2)')).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Undo (1)' }))
-    expect(screen.getByDisplayValue('Seed row should disappear')).toBeInTheDocument()
+    expect(screen.getByText('Seed row should disappear')).toBeInTheDocument()
     expect(screen.getByText('Current dataset (1)')).toBeInTheDocument()
   })
 
@@ -425,17 +426,17 @@ describe('ImportEditPage workflow', () => {
     const table = screen.getByRole('table')
     const getChoices = (row: HTMLElement) =>
       [...row.querySelectorAll('td[data-choice-letter]')].map(
-        (cell) => (cell.querySelector('input') as HTMLInputElement).value,
+        (cell) => cell.querySelector('input')?.getAttribute('value') || cell.textContent?.trim() || '',
       )
     const dataRows = within(table).getAllByRole('row')
     const lockedChoicesBefore = getChoices(dataRows[2])
 
     await user.click(screen.getByRole('button', { name: 'Shuffle choices' }))
 
-    expect(getChoices(within(table).getAllByRole('row')[1])).toEqual(['B', 'C', 'D', 'A', '', ''])
-    expect(within(within(table).getAllByRole('row')[1]).getByRole('combobox')).toHaveValue('A')
+    expect(getChoices(within(table).getAllByRole('row')[1])).toEqual(['B', 'C', 'D', 'A', '—', '—'])
+    expect(within(within(table).getAllByRole('row')[1]).getByRole('button', { name: 'Edit Question 1 answer letter' })).toHaveTextContent('A')
     expect(getChoices(within(table).getAllByRole('row')[2])).toEqual(lockedChoicesBefore)
-    expect(within(within(table).getAllByRole('row')[2]).getByRole('combobox')).toHaveValue('D')
+    expect(within(within(table).getAllByRole('row')[2]).getByRole('button', { name: 'Edit Question 2 answer letter' })).toHaveTextContent('D')
     expect(screen.getByText('Choices shuffled (1 question with locked choice order left unchanged).')).toBeInTheDocument()
 
     const persistedRows = JSON.parse(localStorage.getItem(CURRENT_STORAGE_KEY) || '[]') as QuestionRow[]
@@ -491,15 +492,14 @@ describe('ImportEditPage workflow', () => {
     expect(screen.getByText('Row 2: no valid answer letter')).toBeInTheDocument()
     expect(screen.getByText('Row 2: same question as row 1')).toBeInTheDocument()
 
-    const duplicatedQuestionInputs = screen.getAllByDisplayValue('Duplicated question')
-    await user.clear(duplicatedQuestionInputs[1])
-    await user.type(duplicatedQuestionInputs[1], 'Unique question')
+    await user.click(screen.getByRole('button', { name: 'Edit Question 2 question' }))
+    const duplicatedQuestionInput = screen.getByLabelText('Question 2 question')
+    await user.clear(duplicatedQuestionInput)
+    await user.type(duplicatedQuestionInput, 'Unique question')
+    await user.keyboard('{Enter}')
 
-    const datasetTable = screen.getByRole('table')
-    const tableRows = within(datasetTable).getAllByRole('row')
-    const secondDataRow = tableRows[2]
-    const answerLetterSelect = within(secondDataRow).getByRole('combobox')
-    await user.selectOptions(answerLetterSelect, 'A')
+    await user.click(screen.getByRole('button', { name: 'Edit Question 2 answer letter' }))
+    await user.selectOptions(screen.getByLabelText('Question 2 answer letter'), 'A')
 
     expect(screen.getByText('Errors: 0 | Warnings: 0 | Notes: 2')).toBeInTheDocument()
     expect(screen.queryByText('Row 2: no valid answer letter')).not.toBeInTheDocument()
@@ -560,6 +560,7 @@ describe('ImportEditPage workflow', () => {
       </ExamDataProvider>,
     )
 
+    await user.click(screen.getByRole('button', { name: 'Edit Question 1 printIndex' }))
     expect(screen.getByLabelText('Question 1 printIndex')).toHaveValue(8)
     expect(screen.getByLabelText('Question 1 printIndex').closest('td')).toHaveClass('print-index-needs-renumber')
     await user.click(screen.getByRole('button', { name: 'Renumber printIndex (3)' }))
@@ -572,8 +573,8 @@ describe('ImportEditPage workflow', () => {
     await user.click(screen.getByRole('button', { name: 'Remove duplicate questions (1)' }))
     expect(screen.getByText('Removed 1 duplicate question.')).toBeInTheDocument()
     expect(screen.getByText('Current dataset (2)')).toBeInTheDocument()
-    expect(screen.getByDisplayValue('Keep this question')).toBeInTheDocument()
-    expect(screen.queryByDisplayValue('Another question')).toBeInTheDocument()
+    expect(screen.getByText('Keep this question')).toBeInTheDocument()
+    expect(screen.queryByText('Another question')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Renumber printIndex (2)' })).toBeInTheDocument()
 
     await user.click(screen.getByRole('button', { name: 'Renumber printIndex (2)' }))

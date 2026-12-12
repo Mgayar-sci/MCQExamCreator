@@ -78,6 +78,7 @@ test('legacy storage migrates on application boot and remains available to expor
 
   await page.goto('/')
   await expect(page.getByRole('heading', { level: 2, name: 'Import and Edit' })).toBeVisible()
+  await page.getByRole('button', { name: 'Edit Question 1 question' }).click()
   await expect(page.getByRole('textbox', { name: 'Question 1 question' })).toHaveValue('Migrated legacy question?')
   await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('examconv:v3') || '[]').length)).toBe(1)
 
@@ -95,8 +96,12 @@ test('Import/Edit keeps the wide dataset table inside the mobile viewport', asyn
   await page.reload()
 
   await expect(page.getByRole('heading', { level: 3, name: /Current dataset/ })).toBeVisible()
+  await expect(page.locator('.dataset-table input, .dataset-table select')).toHaveCount(0)
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
   await expect
     .poll(() => page.locator('.dataset-table-wrap').evaluate((element) => element.scrollWidth > element.clientWidth))
     .toBe(true)
+
+  await page.getByRole('button', { name: 'Edit Question 1 question' }).click()
+  await expect(page.getByRole('textbox', { name: 'Question 1 question' })).toHaveValue(practiceRows[0].question)
 })
