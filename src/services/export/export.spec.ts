@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { columnsFor, toCsv, toJson } from '@/services/export'
+import { columnsFor, toCsv, toJson, withUtf8Bom } from '@/services/export'
 import type { QuestionRow } from '@/types/exam'
 
 const rows: QuestionRow[] = [
@@ -39,6 +39,18 @@ describe('export service', () => {
     const csv = toCsv(rows)
     expect(csv).toContain('printIndex,question,choice_A')
     expect(csv).toContain('1,What is 2+2?,3,4,5,6,B,,4,Math')
+  })
+
+  it('uses the selected delimiter when escaping CSV fields', () => {
+    const csv = toCsv([{ ...rows[0], question: 'What is; 2+2?' }], ';')
+
+    expect(csv).toContain('printIndex;question;choice_A')
+    expect(csv).toContain('1;"What is; 2+2?";3;4;5;6;B;;4;Math')
+  })
+
+  it('adds a UTF-8 BOM only when enabled', () => {
+    expect(withUtf8Bom('question', true)).toBe('\uFEFFquestion')
+    expect(withUtf8Bom('question', false)).toBe('question')
   })
 
   it('serializes json with null for empty answer_index', () => {

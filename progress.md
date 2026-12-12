@@ -748,3 +748,22 @@ Date: 2026-12-12
 
 ### Outcome
 - Users can load common import files directly into the Import/Edit workflow and parse them without manually pasting file contents.
+
+## Iteration 35 - RESTORE-005 Export Controls
+Date: 2026-12-12
+
+### Completed
+- Added comma, semicolon, and tab delimiter controls to [src/routes/export/ExportPage.tsx](src/routes/export/ExportPage.tsx).
+- Added section filtering for both CSV and JSON output.
+- Added a default-on UTF-8 BOM toggle that affects downloaded CSV content only, matching the legacy contract; preview and copy remain BOM-free.
+- Added `withUtf8Bom` to [src/services/export/index.ts](src/services/export/index.ts) and unit tests for delimiter escaping and BOM behavior in [src/services/export/export.spec.ts](src/services/export/export.spec.ts).
+- Expanded [src/routes/export/ExportPage.test.tsx](src/routes/export/ExportPage.test.tsx) to cover control changes, both section-filtered outputs, and downloaded BOM state.
+- Marked `RESTORE-005` as DONE in [docs/issue-backlog.md](docs/issue-backlog.md).
+
+### Verification
+- Full unit/component tests pass: `npm run test -- --run` (61 tests across 12 files).
+- TypeScript build check passes: `npx tsc -b`.
+- Lint passes: `npm run lint`.
+
+### Outcome
+- The Export page now supports legacy-compatible delimiter, BOM, and section-only exports for CSV and JSON.

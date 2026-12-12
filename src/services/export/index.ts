@@ -48,3 +48,7 @@ export function toCsv(rows: QuestionRow[], delimiter = ','): string {
     ),
   ].join('\n')
 }
+
+export function withUtf8Bom(content: string, enabled: boolean): string {
+  return enabled ? `\uFEFF${content}` : content
+}

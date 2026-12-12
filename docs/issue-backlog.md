@@ -184,17 +184,22 @@ Priority legend:
 ### RESTORE-005
 - Title: Restore export delimiter/BOM/section controls
 - Priority: P0
-- Status: OPEN
+- Status: DONE
 - Scope: Add delimiter selector, BOM toggle, and section-only export path.
 - Legacy reference: Export controls in main card.
 - Target files:
   - src/routes/export/ExportPage.tsx
   - src/services/export/index.ts
 - Acceptance criteria:
-  - Export output changes correctly based on controls.
+  - [x] CSV output updates for comma, semicolon, and tab delimiters.
+  - [x] Section filtering applies to both CSV and JSON output.
+  - [x] UTF-8 BOM can be toggled for downloaded CSV files.
 - Test plan:
-  - Unit tests for delimiter/BOM output.
-  - Component tests for UI controls and resulting textareas.
+  - [x] Unit tests for delimiter/BOM output.
+  - [x] Component tests for UI controls, section-filtered textareas, and downloaded content.
+- Notes:
+  - Default delimiter is comma and BOM is enabled by default to match the legacy export behavior.
+  - BOM is added to CSV downloads only; CSV preview and copy remain BOM-free.
 
 ### RESTORE-006
 - Title: Restore import file picker and parse-from-file flow
