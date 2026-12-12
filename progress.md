@@ -807,3 +807,22 @@ Date: 2026-12-12
 
 ### Outcome
 - Imported rows can retain their numbering, start from a chosen value, or continue after the current dataset when staged changes are committed.
+
+## Iteration 38 - RESTORE-009 Bulk Choice Shuffle
+Date: 2026-12-12
+
+### Completed
+- Added `shuffleChoiceRows` in [src/services/transform/index.ts](src/services/transform/index.ts), reusing the legacy lock-order rule and answer-aware choice remapping.
+- Added a dataset-level Shuffle choices action in [src/routes/import-edit/ImportEditPage.tsx](src/routes/import-edit/ImportEditPage.tsx).
+- Locked rows containing answer-sensitive “all/none/both/neither … above” choice text remain unchanged, and the action reports how many rows were skipped.
+- Added deterministic transform tests for unlocked answer remapping and locked-row preservation.
+- Added an Import/Edit workflow test for unlocked and locked rows.
+- Marked `RESTORE-009` as DONE in [docs/issue-backlog.md](docs/issue-backlog.md).
+
+### Verification
+- Full unit/component tests pass: `npm run test -- --run` (70 tests across 12 files).
+- TypeScript build check passes: `npx tsc -b`.
+- Lint passes: `npm run lint`.
+
+### Outcome
+- Choice shuffling now works across the dataset without changing locked option order or detaching correct answers from their choices.

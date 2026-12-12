@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { applyPrintIndexMode, removeDuplicateChoices } from '@/services/transform'
+import { applyPrintIndexMode, removeDuplicateChoices, shuffleChoiceRows } from '@/services/transform'
 import type { QuestionRow } from '@/types/exam'
 
 const row: QuestionRow = {
@@ -57,5 +57,36 @@ describe('applyPrintIndexMode', () => {
 
   it('starts continuation at 1 when there is no existing data', () => {
     expect(applyPrintIndexMode(stagedRows, [], 'continue', 1).map((item) => item.printIndex)).toEqual([1, 2])
+  })
+})
+
+describe('shuffleChoiceRows', () => {
+  it('shuffles unlocked choices and keeps derived answer fields aligned', () => {
+    const [shuffled] = shuffleChoiceRows([row], 1, (items) => [...items].reverse()).rows
+
+    expect(shuffled).toMatchObject({
+      choice_A: 'Last choice',
+      choice_B: 'Other choice',
+      choice_C: '  repeated   choice ',
+      choice_D: 'Repeated choice',
+      answer_letter: 'C',
+      answer_index: 3,
+      answer_text: '  repeated   choice ',
+    })
+  })
+
+  it('leaves locked answer-sensitive rows unchanged and reports their count', () => {
+    const lockedRow = {
+      ...row,
+      choice_D: 'All of the above',
+      answer_letter: 'D',
+      answer_index: 4,
+      answer_text: 'All of the above',
+    }
+
+    const result = shuffleChoiceRows([row, lockedRow], 1, (items) => [...items].reverse())
+
+    expect(result.rows[1]).toBe(lockedRow)
+    expect(result.skipped).toBe(1)
   })
 })

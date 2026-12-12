@@ -1,5 +1,6 @@
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { afterEach, vi } from 'vitest'
 import { CURRENT_STORAGE_KEY } from '@/constants/exam'
 import plainSample from '@/tests/fixtures/plain-sample.txt?raw'
 import { ExamDataProvider } from '@/context/ExamDataContext'
@@ -26,6 +27,10 @@ const seedRows: QuestionRow[] = [
 describe('ImportEditPage workflow', () => {
   beforeEach(() => {
     localStorage.clear()
+  })
+
+  afterEach(() => {
+    vi.restoreAllMocks()
   })
 
   it('parses plain text and appends staged rows into dataset', async () => {
@@ -230,6 +235,53 @@ describe('ImportEditPage workflow', () => {
     expect(JSON.parse(localStorage.getItem(CURRENT_STORAGE_KEY) || '[]').map((row: QuestionRow) => row.printIndex)).toEqual([
       4, 8, 7, 12, 20, 21, 22, 23,
     ])
+  })
+
+  it('shuffles unlocked choices while preserving locked choice order and answer fields', async () => {
+    const shuffleRows: QuestionRow[] = [
+      {
+        ...seedRows[0],
+        question: 'Unlocked question',
+        answer_letter: 'B',
+        answer_index: 1,
+        answer_text: 'B',
+      },
+      {
+        ...seedRows[0],
+        question: 'Locked question',
+        choice_D: 'All of the above',
+        answer_letter: 'D',
+        answer_index: 3,
+        answer_text: 'All of the above',
+      },
+    ]
+    localStorage.setItem(CURRENT_STORAGE_KEY, JSON.stringify(shuffleRows))
+    vi.spyOn(Math, 'random').mockReturnValue(0)
+
+    const user = userEvent.setup()
+    render(
+      <ExamDataProvider>
+        <ImportEditPage />
+      </ExamDataProvider>,
+    )
+
+    const table = screen.getByRole('table')
+    const getChoices = (row: HTMLElement) =>
+      [...row.querySelectorAll('td[data-choice-letter]')].map((cell) => cell.textContent)
+    const dataRows = within(table).getAllByRole('row')
+    const lockedChoicesBefore = getChoices(dataRows[2])
+
+    await user.click(screen.getByRole('button', { name: 'Shuffle choices' }))
+
+    expect(getChoices(within(table).getAllByRole('row')[1])).toEqual(['B', 'C', 'D', 'A', '', ''])
+    expect(within(within(table).getAllByRole('row')[1]).getByRole('combobox')).toHaveValue('A')
+    expect(getChoices(within(table).getAllByRole('row')[2])).toEqual(lockedChoicesBefore)
+    expect(within(within(table).getAllByRole('row')[2]).getByRole('combobox')).toHaveValue('D')
+    expect(screen.getByText('Choices shuffled (1 question with locked choice order left unchanged).')).toBeInTheDocument()
+
+    const persistedRows = JSON.parse(localStorage.getItem(CURRENT_STORAGE_KEY) || '[]') as QuestionRow[]
+    expect(persistedRows[0]).toMatchObject({ answer_letter: 'A', answer_index: 0, answer_text: 'B' })
+    expect(persistedRows[1]).toEqual(shuffleRows[1])
   })
 
   it('shows grouped validation issues and updates after edits', async () => {

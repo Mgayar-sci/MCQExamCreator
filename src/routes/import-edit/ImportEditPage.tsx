@@ -10,6 +10,7 @@ import {
   removeDuplicateChoices,
   removeDuplicateQuestions,
   renumberPrintIndices,
+  shuffleChoiceRows,
   type PrintIndexMode,
 } from '@/services/transform'
 import { validateRows } from '@/services/validate'
@@ -120,6 +121,15 @@ export function ImportEditPage() {
   const fixChoiceGaps = () => {
     replaceRows(closeChoiceGaps(rows, base))
     setNote('Closed choice gaps in ' + choiceGapCount + ' row' + (choiceGapCount === 1 ? '.' : 's.'))
+  }
+
+  const shuffleAllChoices = () => {
+    const result = shuffleChoiceRows(rows, base)
+    replaceRows(result.rows)
+    const skippedMessage = result.skipped
+      ? ` (${result.skipped} question${result.skipped === 1 ? '' : 's'} with locked choice order left unchanged)`
+      : ''
+    setNote(`Choices shuffled${skippedMessage}.`)
   }
 
   const loadInputFile = (event: ChangeEvent<HTMLInputElement>) => {
@@ -285,8 +295,14 @@ export function ImportEditPage() {
         {!rows.length ? (
           <p className="page-note">No data loaded yet.</p>
         ) : (
-          <div className="table-wrap dataset-table-wrap">
-            <table className="dataset-table">
+          <>
+            <div className="action-row">
+              <button type="button" onClick={shuffleAllChoices}>
+                Shuffle choices
+              </button>
+            </div>
+            <div className="table-wrap dataset-table-wrap">
+              <table className="dataset-table">
               <thead>
                 <tr>
                   <th>#</th>
@@ -356,8 +372,9 @@ export function ImportEditPage() {
                   )
                 })}
               </tbody>
-            </table>
-          </div>
+              </table>
+            </div>
+          </>
         )}
         <p className="page-note">Detected export columns: {dataColumns.join(', ') || '(none)'}</p>
       </div>

@@ -174,6 +174,24 @@ export function shuffleArray<T>(items: T[]): T[] {
   return next
 }
 
+export function shuffleChoiceRows(
+  rows: QuestionRow[],
+  base: number,
+  orderFn: <T>(items: T[]) => T[] = shuffleArray,
+): { rows: QuestionRow[]; skipped: number } {
+  let skipped = 0
+  const shuffledRows = rows.map((row) => {
+    if (isLockedChoiceOrder(row)) {
+      skipped += 1
+      return row
+    }
+
+    return remapChoices(row, base, orderFn)
+  })
+
+  return { rows: shuffledRows, skipped }
+}
+
 export function balanceAnswerLetters(rows: QuestionRow[], base: number): QuestionRow[] {
   const counts: Record<(typeof ANSWER_LETTERS)[number], number> = {
     A: 0,

@@ -255,16 +255,21 @@ Priority legend:
 ### RESTORE-009
 - Title: Restore bulk shuffle choices action
 - Priority: P1
-- Status: OPEN
+- Status: DONE
 - Scope: Add dataset-level choice shuffle with lock-order safeguards.
 - Legacy reference: Shuffle choices control in combined data area.
 - Target files:
   - src/routes/import-edit/ImportEditPage.tsx
   - src/services/transform/index.ts
 - Acceptance criteria:
-  - Shuffle updates choices and derived answers correctly.
+  - [x] Dataset-level shuffle updates choices and derived answers correctly.
+  - [x] Locked answer-sensitive choice orders are left unchanged and reported.
 - Test plan:
-  - Component test with locked and unlocked samples.
+  - [x] Service and component tests cover deterministic unlocked shuffling and locked-row preservation.
+- Notes:
+  - Uses the legacy lock rule for “all/none/both/neither … above” choice text.
+  - Unlocked rows shuffle non-empty choices and remap `answer_letter`, `answer_index`, and `answer_text`.
+  - Import/Edit reports how many locked rows were left unchanged.
 
 ### RESTORE-010
 - Title: Expand Playwright parity suite
