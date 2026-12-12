@@ -730,3 +730,21 @@ Date: 2026-12-12
 
 ### Outcome
 - RESTORE-004 now includes duplicate-choice correction and clear row/cell-level validation cues in addition to the original auto-fixes.
+
+## Iteration 34 - RESTORE-006 Import File Picker
+Date: 2026-12-12
+
+### Completed
+- Added a file picker to [src/routes/import-edit/ImportEditPage.tsx](src/routes/import-edit/ImportEditPage.tsx) for JSON, CSV, TXT, and TSV files.
+- Selected file contents load into Raw input; JSON/CSV select Import mode, TXT selects Plain text, and TSV selects Excel exam mode.
+- The existing Parse action stages the loaded content through the current parser workflow.
+- Added upload workflow coverage in [src/routes/import-edit/ImportEditPage.test.tsx](src/routes/import-edit/ImportEditPage.test.tsx) for TXT, JSON, and CSV inputs, including source-mode selection and successful staging.
+- Marked `RESTORE-006` as DONE in [docs/issue-backlog.md](docs/issue-backlog.md).
+
+### Verification
+- Full unit/component tests pass: `npm run test -- --run` (58 tests across 12 files).
+- TypeScript build check passes: `npx tsc -b`.
+- Lint passes: `npm run lint`.
+
+### Outcome
+- Users can load common import files directly into the Import/Edit workflow and parse them without manually pasting file contents.

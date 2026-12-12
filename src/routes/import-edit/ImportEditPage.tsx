@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useMemo, useState, type ChangeEvent } from 'react'
 import { ANSWER_LETTERS } from '@/constants/exam'
 import { useExamDataContext } from '@/hooks/useExamDataContext'
 import { useImportStage } from '@/hooks/useImportStage'
@@ -98,6 +98,32 @@ export function ImportEditPage() {
     setNote('Closed choice gaps in ' + choiceGapCount + ' row' + (choiceGapCount === 1 ? '.' : 's.'))
   }
 
+  const loadInputFile = (event: ChangeEvent<HTMLInputElement>) => {
+    const file = event.currentTarget.files?.[0]
+    if (!file) {
+      return
+    }
+
+    const extension = file.name.split('.').pop()?.toLowerCase()
+    const fileSource: ParseSourceMode =
+      extension === 'json' || extension === 'csv' ? 'import' : extension === 'tsv' ? 'excel' : 'text'
+    const reader = new FileReader()
+
+    reader.onload = () => {
+      if (typeof reader.result !== 'string') {
+        setNote(`Could not read ${file.name}.`)
+        return
+      }
+
+      setRaw(reader.result)
+      setSource(fileSource)
+      setNote(`Loaded ${file.name}. Select Parse to stage its contents.`)
+    }
+    reader.onerror = () => setNote(`Could not read ${file.name}.`)
+    reader.readAsText(file)
+    event.currentTarget.value = ''
+  }
+
   return (
     <section className="page-card">
       <h2>Import and Edit</h2>
@@ -138,6 +164,15 @@ export function ImportEditPage() {
           onChange={(event) => setRaw(event.target.value)}
           placeholder="Paste exam content here..."
           spellCheck={false}
+        />
+      </label>
+
+      <label>
+        Import file (JSON, CSV, TXT, or TSV)
+        <input
+          type="file"
+          accept=".json,.csv,.txt,.tsv,application/json,text/csv,text/plain,text/tab-separated-values"
+          onChange={loadInputFile}
         />
       </label>
 

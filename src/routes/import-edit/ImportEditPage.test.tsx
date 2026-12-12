@@ -49,6 +49,60 @@ describe('ImportEditPage workflow', () => {
     expect(screen.getByDisplayValue('2 + 2 = ?')).toBeInTheDocument()
   })
 
+  it('loads TXT, JSON, and CSV files and parses them through the selected source mode', async () => {
+    const user = userEvent.setup()
+    render(
+      <ExamDataProvider>
+        <ImportEditPage />
+      </ExamDataProvider>,
+    )
+
+    const uploadInput = screen.getByLabelText('Import file (JSON, CSV, TXT, or TSV)')
+    const fileCases = [
+      {
+        name: 'questions.txt',
+        contents: plainSample,
+        source: 'text',
+        rowCount: 2,
+      },
+      {
+        name: 'questions.json',
+        contents: JSON.stringify([
+          {
+            question: 'JSON uploaded question?',
+            choice_A: 'First',
+            choice_B: 'Second',
+            choice_C: 'Third',
+            choice_D: 'Fourth',
+            answer_letter: 'B',
+          },
+        ]),
+        source: 'import',
+        rowCount: 1,
+      },
+      {
+        name: 'questions.csv',
+        contents:
+          'question,choice_A,choice_B,choice_C,choice_D,answer_letter\nCSV uploaded question?,First,Second,Third,Fourth,C',
+        source: 'import',
+        rowCount: 1,
+      },
+    ] as const
+
+    for (const fileCase of fileCases) {
+      await user.upload(uploadInput, new File([fileCase.contents], fileCase.name, { type: 'text/plain' }))
+
+      expect(await screen.findByText(`Loaded ${fileCase.name}. Select Parse to stage its contents.`)).toBeInTheDocument()
+      const loadedText = (screen.getByLabelText('Raw input') as HTMLTextAreaElement).value.replace(/\r\n?/g, '\n')
+      expect(loadedText).toBe(fileCase.contents.replace(/\r\n?/g, '\n'))
+      expect(screen.getByLabelText('Source mode')).toHaveValue(fileCase.source)
+
+      await user.click(screen.getByRole('button', { name: 'Parse' }))
+      expect(await screen.findByText(`Parsed ${fileCase.rowCount} question rows.`)).toBeInTheDocument()
+      expect(screen.getByText(`Staged rows (${fileCase.rowCount})`)).toBeInTheDocument()
+    }
+  })
+
   it('replaces dataset and supports deleting a row', async () => {
     localStorage.setItem(CURRENT_STORAGE_KEY, JSON.stringify(seedRows))
 

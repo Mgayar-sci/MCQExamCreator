@@ -199,15 +199,18 @@ Priority legend:
 ### RESTORE-006
 - Title: Restore import file picker and parse-from-file flow
 - Priority: P1
-- Status: OPEN
+- Status: DONE
 - Scope: Add file input for JSON/CSV/TXT and parse path in Import/Edit.
 - Legacy reference: Import source file input.
 - Target files:
   - src/routes/import-edit/ImportEditPage.tsx
 - Acceptance criteria:
-  - User can load file content directly and parse successfully.
+  - [x] User can load JSON, CSV, TXT, and TSV file content directly and parse successfully.
 - Test plan:
-  - Component test with file upload simulation.
+  - [x] Component test with file upload simulation for TXT, JSON, and CSV inputs.
+- Notes:
+  - File selection loads the contents into Raw input and selects a matching source mode based on the extension.
+  - Existing Parse action stages the loaded contents; parsing remains delegated to the parser service.
 
 ### RESTORE-007
 - Title: Restore undo mutation history
