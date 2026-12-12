@@ -62,7 +62,6 @@ describe('ImportEditPage workflow', () => {
       </ExamDataProvider>,
     )
 
-    const uploadInput = screen.getByLabelText('Import file (JSON, CSV, TXT, or TSV)')
     const fileCases = [
       {
         name: 'questions.txt',
@@ -95,6 +94,8 @@ describe('ImportEditPage workflow', () => {
     ] as const
 
     for (const fileCase of fileCases) {
+      await user.selectOptions(screen.getByLabelText('Source mode'), 'import')
+      const uploadInput = screen.getByLabelText('Import file (JSON or CSV)')
       await user.upload(uploadInput, new File([fileCase.contents], fileCase.name, { type: 'text/plain' }))
 
       expect(await screen.findByText(`Loaded ${fileCase.name}. Select Parse to stage its contents.`)).toBeInTheDocument()
@@ -106,6 +107,162 @@ describe('ImportEditPage workflow', () => {
       expect(await screen.findByText(`Parsed ${fileCase.rowCount} question rows.`)).toBeInTheDocument()
       expect(screen.getByText(`Staged rows (${fileCase.rowCount})`)).toBeInTheDocument()
     }
+  })
+
+  it('shows source-specific placeholders and controls a stale-parse notice', async () => {
+    const user = userEvent.setup()
+    render(
+      <ExamDataProvider>
+        <ImportEditPage />
+      </ExamDataProvider>,
+    )
+
+    const sourceMode = screen.getByLabelText('Source mode')
+    const rawInput = screen.getByLabelText('Raw input')
+    expect(rawInput).toHaveAttribute('placeholder', expect.stringContaining('Paste Excel exam'))
+    expect(screen.queryByLabelText('Import file (JSON or CSV)')).not.toBeInTheDocument()
+    expect(screen.getByRole('checkbox', { name: 'Keep line breaks' })).toBeInTheDocument()
+
+    await user.selectOptions(sourceMode, 'text')
+    expect(rawInput).toHaveAttribute('placeholder', expect.stringContaining('What is'))
+    await user.selectOptions(sourceMode, 'notebook')
+    expect(rawInput).toHaveAttribute('placeholder', expect.stringContaining('Question text'))
+    await user.selectOptions(sourceMode, 'import')
+    expect(rawInput).toHaveAttribute('placeholder', expect.stringContaining('JSON array or CSV'))
+    expect(screen.getByLabelText('Import file (JSON or CSV)')).toBeInTheDocument()
+    expect(screen.queryByRole('checkbox', { name: 'Keep line breaks' })).not.toBeInTheDocument()
+
+    await user.selectOptions(sourceMode, 'text')
+    await user.clear(rawInput)
+    await user.type(rawInput, plainSample)
+    await user.click(screen.getByRole('button', { name: 'Parse' }))
+    expect(await screen.findByText('Parsed 2 question rows.')).toBeInTheDocument()
+
+    await user.clear(rawInput)
+    await user.type(rawInput, `${plainSample}\n`)
+    expect(screen.getByRole('status')).toHaveTextContent('Input changed since the last parse — press Parse again.')
+    await user.click(screen.getByRole('button', { name: 'Parse' }))
+    expect(screen.queryByRole('status')).not.toBeInTheDocument()
+
+    await user.type(screen.getByLabelText('Section'), 'Geography')
+    expect(screen.getByRole('status')).toBeInTheDocument()
+    await user.selectOptions(screen.getByLabelText('printIndex mode'), 'start')
+    expect(screen.getByRole('status')).toBeInTheDocument()
+    await user.clear(screen.getByLabelText('Start printIndex at'))
+    await user.type(screen.getByLabelText('Start printIndex at'), '30')
+    await user.click(screen.getByRole('button', { name: 'Parse' }))
+    expect(screen.queryByRole('status')).not.toBeInTheDocument()
+    const stagedPanel = screen.getByText('Staged rows (2)').closest('section') as HTMLElement
+    expect(within(stagedPanel).getAllByRole('row')[1].children[1]).toHaveTextContent('30')
+    expect(within(stagedPanel).getAllByRole('row')[1]).toHaveTextContent('Geography')
+  })
+
+  it('keeps every staged row available inside a bounded scroll panel', async () => {
+    const user = userEvent.setup()
+    const manyRows = Array.from({ length: 12 }, (_, index) => ({
+      ...seedRows[0],
+      printIndex: index + 1,
+      question: `Staged question ${index + 1}`,
+    }))
+    render(
+      <ExamDataProvider>
+        <ImportEditPage />
+      </ExamDataProvider>,
+    )
+
+    await user.selectOptions(screen.getByLabelText('Source mode'), 'import')
+    await user.click(screen.getByLabelText('Raw input'))
+    await user.paste(JSON.stringify(manyRows))
+    await user.click(screen.getByRole('button', { name: 'Parse' }))
+
+    const stagedPanel = screen.getByText('Staged rows (12)').closest('section') as HTMLElement
+    expect(stagedPanel).toHaveClass('page-card')
+    expect(within(stagedPanel).getAllByRole('row')).toHaveLength(13)
+    expect(within(stagedPanel).getByText('Staged question 12')).toBeInTheDocument()
+    expect(stagedPanel.querySelector('.staged-table-wrap')).toBeInTheDocument()
+  })
+
+  it('filters dataset rows by section and shows section count chips', async () => {
+    const sectionRows: QuestionRow[] = [
+      { ...seedRows[0], question: 'Geo one', section: 'Geo' },
+      { ...seedRows[0], printIndex: 2, question: 'Geo two', section: 'Geo' },
+      { ...seedRows[0], printIndex: 3, question: 'Science one', section: 'Science' },
+    ]
+    localStorage.setItem(CURRENT_STORAGE_KEY, JSON.stringify(sectionRows))
+    const user = userEvent.setup()
+    render(
+      <ExamDataProvider>
+        <ImportEditPage />
+      </ExamDataProvider>,
+    )
+
+    expect(screen.getByText('Geo : 2')).toBeInTheDocument()
+    expect(screen.getByText('Science : 1')).toBeInTheDocument()
+    const datasetPanel = screen.getByText('Current dataset (3)').closest('section') as HTMLElement
+    expect(datasetPanel).toHaveClass('page-card')
+
+    await user.selectOptions(screen.getByLabelText('Filter dataset by section'), 'Geo')
+
+    expect(screen.getByText('Showing 2 of 3 questions.')).toBeInTheDocument()
+    const datasetTable = within(datasetPanel).getByRole('table')
+    expect(within(datasetTable).getAllByRole('row')).toHaveLength(3)
+    expect(within(datasetTable).getByDisplayValue('Geo one')).toBeInTheDocument()
+    expect(within(datasetTable).getByDisplayValue('Geo two')).toBeInTheDocument()
+    expect(within(datasetTable).queryByDisplayValue('Science one')).not.toBeInTheDocument()
+  })
+
+  it('edits every dataset field except the derived answer index and text', async () => {
+    localStorage.setItem(CURRENT_STORAGE_KEY, JSON.stringify(seedRows))
+    const user = userEvent.setup()
+    render(
+      <ExamDataProvider>
+        <ImportEditPage />
+      </ExamDataProvider>,
+    )
+
+    const editableFields = [
+      ['Question 1 printIndex', '11'],
+      ['Question 1 question', 'Edited question'],
+      ['Question 1 choice A', 'Alpha'],
+      ['Question 1 choice B', 'Bravo'],
+      ['Question 1 choice C', 'Charlie'],
+      ['Question 1 choice D', 'Delta'],
+      ['Question 1 choice E', 'Echo'],
+      ['Question 1 choice F', 'Foxtrot'],
+      ['Question 1 section', 'History'],
+    ] as const
+
+    for (const [label, value] of editableFields) {
+      const field = screen.getByLabelText(label)
+      await user.clear(field)
+      await user.type(field, value)
+      await user.keyboard('{Enter}')
+    }
+    await user.selectOptions(screen.getByLabelText('Question 1 answer letter'), 'B')
+
+    expect(screen.getByLabelText('Question 1 printIndex')).toHaveValue(11)
+    expect(screen.getByLabelText('Question 1 question')).toHaveValue('Edited question')
+    expect(screen.getByLabelText('Question 1 choice A')).toHaveValue('Alpha')
+    expect(screen.getByLabelText('Question 1 choice F')).toHaveValue('Foxtrot')
+    expect(screen.getByLabelText('Question 1 section')).toHaveValue('History')
+    expect(screen.queryByLabelText('Question 1 answer index')).not.toBeInTheDocument()
+    expect(screen.queryByLabelText('Question 1 answer text')).not.toBeInTheDocument()
+
+    const persistedRow = JSON.parse(localStorage.getItem(CURRENT_STORAGE_KEY) || '[]')[0] as QuestionRow
+    expect(persistedRow).toMatchObject({
+      printIndex: 11,
+      question: 'Edited question',
+      choice_A: 'Alpha',
+      choice_B: 'Bravo',
+      choice_C: 'Charlie',
+      choice_D: 'Delta',
+      choice_E: 'Echo',
+      choice_F: 'Foxtrot',
+      answer_letter: 'B',
+      answer_index: 1,
+      answer_text: 'Bravo',
+      section: 'History',
+    })
   })
 
   it('replaces dataset and supports deleting a row', async () => {
@@ -267,7 +424,9 @@ describe('ImportEditPage workflow', () => {
 
     const table = screen.getByRole('table')
     const getChoices = (row: HTMLElement) =>
-      [...row.querySelectorAll('td[data-choice-letter]')].map((cell) => cell.textContent)
+      [...row.querySelectorAll('td[data-choice-letter]')].map(
+        (cell) => (cell.querySelector('input') as HTMLInputElement).value,
+      )
     const dataRows = within(table).getAllByRole('row')
     const lockedChoicesBefore = getChoices(dataRows[2])
 
@@ -336,8 +495,8 @@ describe('ImportEditPage workflow', () => {
     await user.clear(duplicatedQuestionInputs[1])
     await user.type(duplicatedQuestionInputs[1], 'Unique question')
 
-    const datasetTable = screen.getByText('Current dataset (2)').closest('div')
-    const tableRows = within(datasetTable as HTMLElement).getAllByRole('row')
+    const datasetTable = screen.getByRole('table')
+    const tableRows = within(datasetTable).getAllByRole('row')
     const secondDataRow = tableRows[2]
     const answerLetterSelect = within(secondDataRow).getByRole('combobox')
     await user.selectOptions(answerLetterSelect, 'A')
@@ -401,7 +560,8 @@ describe('ImportEditPage workflow', () => {
       </ExamDataProvider>,
     )
 
-    expect(screen.getAllByText('8', { selector: 'td' })[0]).toHaveClass('print-index-needs-renumber')
+    expect(screen.getByLabelText('Question 1 printIndex')).toHaveValue(8)
+    expect(screen.getByLabelText('Question 1 printIndex').closest('td')).toHaveClass('print-index-needs-renumber')
     await user.click(screen.getByRole('button', { name: 'Renumber printIndex (3)' }))
     expect(screen.getByText('Renumbered printIndex for 3 rows.')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /Renumber printIndex/ })).not.toBeInTheDocument()
