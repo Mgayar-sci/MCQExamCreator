@@ -41,6 +41,7 @@ describe('App route continuity', () => {
     )
 
     expect(screen.getByText(/Dataset:/)).toBeInTheDocument()
+    expect(screen.queryByText('Migration shell: Vite + React + TypeScript with route boundaries.')).not.toBeInTheDocument()
     expect(screen.getByText(/questions \| Sections:/)).toBeInTheDocument()
     expect(screen.getByText(/1 valid questions are available for practice/)).toBeInTheDocument()
 

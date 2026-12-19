@@ -20,7 +20,6 @@ export function AppLayout({ children }: AppLayoutProps) {
     <div className="app-shell">
       <header className="app-header">
         <h1>MCQ Exam Creator</h1>
-        <p>Migration shell: Vite + React + TypeScript with route boundaries.</p>
         <p className="app-meta">
           Dataset: <strong>{totalRows}</strong> questions | Sections: <strong>{sections.length}</strong>
         </p>

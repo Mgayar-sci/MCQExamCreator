@@ -119,7 +119,8 @@ describe('ImportEditPage workflow', () => {
 
     const sourceMode = screen.getByLabelText('Source mode')
     const rawInput = screen.getByLabelText('Raw input')
-    expect(rawInput).toHaveAttribute('placeholder', expect.stringContaining('Paste Excel exam'))
+    expect(rawInput).toHaveAttribute('placeholder', expect.stringContaining('Which key selects all text in a document?'))
+    expect(rawInput).toHaveAttribute('placeholder', expect.stringContaining('Which tab is used to change font size?'))
     expect(screen.queryByLabelText('Import file (JSON or CSV)')).not.toBeInTheDocument()
     expect(screen.getByRole('checkbox', { name: 'Keep line breaks' })).toBeInTheDocument()
 
@@ -185,8 +186,8 @@ describe('ImportEditPage workflow', () => {
   it('filters dataset rows by section and shows section count chips', async () => {
     const sectionRows: QuestionRow[] = [
       { ...seedRows[0], question: 'Geo one', section: 'Geo' },
-      { ...seedRows[0], printIndex: 2, question: 'Geo two', section: 'Geo' },
-      { ...seedRows[0], printIndex: 3, question: 'Science one', section: 'Science' },
+      { ...seedRows[0], printIndex: 2, question: 'Geo two', section: 'Geo', answer_letter: 'B', answer_index: 1, answer_text: 'B' },
+      { ...seedRows[0], printIndex: 3, question: 'Science one', section: 'Science', answer_letter: 'C', answer_index: 2, answer_text: 'C' },
     ]
     localStorage.setItem(CURRENT_STORAGE_KEY, JSON.stringify(sectionRows))
     const user = userEvent.setup()
@@ -198,12 +199,18 @@ describe('ImportEditPage workflow', () => {
 
     expect(screen.getByText('Geo : 2')).toBeInTheDocument()
     expect(screen.getByText('Science : 1')).toBeInTheDocument()
+    expect(screen.getByText('A: 1 (33%)')).toBeInTheDocument()
+    expect(screen.getByText('B: 1 (33%)')).toBeInTheDocument()
+    expect(screen.getByText('C: 1 (33%)')).toBeInTheDocument()
     const datasetPanel = screen.getByText('Current dataset (3)').closest('section') as HTMLElement
     expect(datasetPanel).toHaveClass('page-card')
 
     await user.selectOptions(screen.getByLabelText('Filter dataset by section'), 'Geo')
 
     expect(screen.getByText('Showing 2 of 3 questions.')).toBeInTheDocument()
+    expect(screen.getByText('A: 1 (50%)')).toBeInTheDocument()
+    expect(screen.getByText('B: 1 (50%)')).toBeInTheDocument()
+    expect(screen.queryByText('C: 1 (0%)')).not.toBeInTheDocument()
     const datasetTable = within(datasetPanel).getByRole('table')
     expect(within(datasetTable).getAllByRole('row')).toHaveLength(3)
     expect(within(datasetTable).getByRole('button', { name: 'Edit Question 1 question' })).toHaveTextContent('Geo one')

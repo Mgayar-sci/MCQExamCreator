@@ -44,7 +44,7 @@
   .app-shell {
     max-width: 1100px;
     margin: 0 auto;
-    padding: 20px 16px 40px;
+    padding: 14px 16px 32px;
   }
 
   .app-header h1 {
@@ -67,7 +67,7 @@
     display: flex;
     flex-wrap: wrap;
     gap: 8px;
-    margin: 16px 0;
+    margin: 12px 0;
   }
 
   .nav-link {
@@ -86,7 +86,7 @@
 
   .app-main {
     display: grid;
-    gap: 16px;
+    gap: 12px;
     min-width: 0;
   }
 
@@ -109,7 +109,7 @@
 
   .import-edit-page {
     display: grid;
-    gap: 16px;
+    gap: 10px;
     width: 100%;
     min-width: 0;
   }
@@ -120,7 +120,15 @@
 
   .import-edit-page > h2,
   .import-edit-page > .page-note {
+    margin-top: 0;
     margin-bottom: 0;
+  }
+
+  .import-panel,
+  .staged-panel,
+  .dataset-panel,
+  .validation-panel {
+    padding: 12px 14px;
   }
 
   .import-panel h3,
@@ -172,7 +180,7 @@
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
     gap: 10px;
-    margin-bottom: 12px;
+    margin-bottom: 8px;
   }
 
   label {
@@ -458,6 +466,27 @@
     border-radius: 8px;
     padding: 10px;
     background: var(--bg);
+    max-height: 220px;
+    overflow: auto;
+  }
+
+  .issue-panel {
+    max-height: 150px;
+    overflow: auto;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 8px 10px;
+    margin: 8px 0;
+  }
+
+  .issue-panel h4 {
+    margin: 0 0 4px;
+  }
+
+  .issue-panel-warning {
+    border-color: #e6a23c;
+    background: #fffaf0;
+    color: #8a4b08;
   }
 
   .validation-grid h4 {
@@ -474,6 +503,26 @@
   .issue-list li {
     margin: 4px 0;
     font-size: 13px;
+  }
+
+  .dataset-summary {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px 12px;
+    margin-bottom: 8px;
+  }
+
+  .answer-distribution {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+  }
+
+  .answer-chip {
+    min-height: 24px;
+    padding: 2px 7px;
+    font-variant-numeric: tabular-nums;
   }
 
   @media (max-width: 720px) {

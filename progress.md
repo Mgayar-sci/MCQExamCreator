@@ -852,9 +852,14 @@ Date: 2026-12-13
 ### Completed
 - Split Import/Edit into standalone Import, Staged rows, Current dataset, and Validation panels.
 - Added source-specific raw-input placeholders, file-picker visibility only in JSON/CSV mode, and hid Keep line breaks in that mode.
+- Added the requested Excel exam sample as the Excel-mode placeholder.
 - Added a colored stale-parse notice that tracks raw text, source, section, answer-index base, and staged printIndex settings.
 - Kept all staged rows available in a bounded scroll area.
 - Added a section filter, section/count chips, right-aligned dataset tools, and a table scrollable in both directions.
+- Added answer-letter count/percentage chips beside the filtered-versus-total question count.
+- Removed the migration-shell sentence from the application header.
+- Capped parse-warning, validation-error, warning, and note panels with internal scrolling.
+- Tightened top, navigation, and Import/Edit panel spacing.
 - Constrained Import/Edit grid items and table wrappers so the wide dataset no longer expands the page beyond the viewport.
 - Made `printIndex`, question, choice A-F, answer letter, and section editable; `answer_index` and `answer_text` remain derived and read-only.
 - Reduced the Import/Edit table's initial form-control count by rendering editable values as lightweight cell controls and mounting inputs/selects only for the active cell.

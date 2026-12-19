@@ -16,6 +16,15 @@ import {
 import { validateRows } from '@/services/validate'
 import type { QuestionRow } from '@/types/exam'
 
+const EXCEL_PLACEHOLDER = [
+  '1\t"Which key selects all text in a document?\n"\t\t\t\t\t\t\t\tD',
+  '\ta.\tCtrl+M\tb.\tCtrl+F\tc.\tCtrl+B\td.\tCtrl+A\t\t',
+  '2\tWhat is the default page orientation?\t\t\t\t\t\t\t\tA',
+  '\ta.\tPortrait\tb.\tLandscape\tc.\tLong sides\td.\tNone of these\t\t',
+  '3\tWhich tab is used to change font size?\t\t\t\t\t\t\t\tB',
+  '\ta.\tInsert\tb.\tHome\tc.\tReview\td.\tNone of these',
+].join('\n')
+
 type EditableDatasetCellProps = {
   label: string
   value: string | number
@@ -134,6 +143,13 @@ export function ImportEditPage() {
   const visibleRows = useMemo(
     () => rows.map((row, index) => ({ row, index })).filter(({ row }) => sectionFilter === '__all__' || (row.section || '') === sectionFilter),
     [rows, sectionFilter],
+  )
+  const answerDistribution = useMemo(
+    () => ANSWER_LETTERS.map((letter) => {
+      const count = visibleRows.filter(({ row }) => row.answer_letter === letter).length
+      return { letter, count, percentage: visibleRows.length ? Math.round((count / visibleRows.length) * 100) : 0 }
+    }).filter(({ count }) => count > 0),
+    [visibleRows],
   )
   const validation = useMemo(() => validateRows(rows), [rows])
   const groupedIssues = useMemo(
@@ -321,7 +337,7 @@ export function ImportEditPage() {
                   ? 'Question text...\n\nA.\nFirst choice\n\nB.\nSecond choice\nAnswer: B'
                   : source === 'text'
                     ? 'What is ...?\nA) first\nB) second\nC) third\nD) fourth\nAnswer: B'
-                    : 'Paste Excel exam: numbered questions, choices A-F, and answer letter, number, or text'
+                      : EXCEL_PLACEHOLDER
             }
             spellCheck={false}
           />
@@ -355,7 +371,14 @@ export function ImportEditPage() {
       {staged && (
         <section className="page-card staged-panel">
           <h3>Staged rows ({stagedRows.length})</h3>
-          {staged.warns.length > 0 && <p className="warn-text">Warnings: {staged.warns.join(' | ')}</p>}
+          {staged.warns.length > 0 && (
+            <div className="issue-panel issue-panel-warning" aria-label="Parse warnings">
+              <h4>Warnings</h4>
+              <ul className="issue-list">
+                {staged.warns.map((warning, index) => <li key={`${warning}-${index}`}>{warning}</li>)}
+              </ul>
+            </div>
+          )}
           {stagedRows.length > 0 && (
             <>
               <div className="table-wrap staged-table-wrap">
@@ -440,9 +463,16 @@ export function ImportEditPage() {
             </span>
           ))}
         </div>
-        <p className="page-note dataset-count-note">
-          Showing {visibleRows.length} of {totalRows} questions.
-        </p>
+        <div className="dataset-summary">
+          <p className="page-note dataset-count-note">Showing {visibleRows.length} of {totalRows} questions.</p>
+          <div className="answer-distribution" aria-label="Answer letter percentages">
+            {answerDistribution.map(({ letter, count, percentage }) => (
+              <span className="section-chip answer-chip" key={letter}>
+                {letter}: {count} ({percentage}%)
+              </span>
+            ))}
+          </div>
+        </div>
         {!rows.length ? (
           <p className="page-note">No data loaded yet.</p>
         ) : (
